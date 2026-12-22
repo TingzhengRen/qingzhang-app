@@ -202,26 +202,68 @@
 
       <!-- TAB 2: 统计 -->
       <section id="view-stats" class="hidden space-y-4">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1 text-xs">
-            <button type="button" data-stat-type="expense" class="stat-type-btn px-3 py-1 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">支出分析</button>
-            <button type="button" data-stat-type="income" class="stat-type-btn px-3 py-1 rounded-lg font-medium text-[var(--muted-foreground)]">收入分析</button>
+            <button type="button" data-stat-period="month" class="stat-period-btn px-2.5 py-1 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">月度统计</button>
+            <button type="button" data-stat-period="year" class="stat-period-btn px-2.5 py-1 rounded-lg font-medium text-[var(--muted-foreground)]">年度报告</button>
           </div>
-          <span id="stats-count-label" class="text-xs text-[var(--muted-foreground)] tabular-nums">共 0 笔</span>
+          <div class="flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1 text-xs">
+            <button type="button" data-stat-type="expense" class="stat-type-btn px-2.5 py-1 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">支出</button>
+            <button type="button" data-stat-type="income" class="stat-type-btn px-2.5 py-1 rounded-lg font-medium text-[var(--muted-foreground)]">收入</button>
+          </div>
         </div>
 
-        <!-- Donut Chart Card -->
+        <!-- Annual Overview & 12-Month Trend (only in Year mode) -->
+        <div id="annual-report-cards" class="hidden space-y-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 id="annual-title" class="text-sm font-semibold">2026 年度收支报告</h2>
+              <span id="annual-savings-rate" class="text-xs px-2 py-0.5 rounded-full bg-[var(--content)] text-[var(--foreground)] font-medium tabular-nums">储蓄率 0%</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center bg-[var(--content)] border border-[var(--border)] rounded-xl p-3">
+              <div>
+                <p class="text-xs text-[var(--muted-foreground)]">全年支出</p>
+                <p id="annual-total-expense" class="text-sm font-bold tabular-nums mt-0.5">¥0.00</p>
+              </div>
+              <div>
+                <p class="text-xs text-[var(--muted-foreground)]">全年收入</p>
+                <p id="annual-total-income" class="text-sm font-bold tabular-nums text-[var(--success)] mt-0.5">¥0.00</p>
+              </div>
+              <div>
+                <p class="text-xs text-[var(--muted-foreground)]">年度结余</p>
+                <p id="annual-total-balance" class="text-sm font-bold tabular-nums mt-0.5">¥0.00</p>
+              </div>
+            </div>
+            <div id="annual-highlights" class="grid grid-cols-2 gap-2 text-xs"></div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold">1–12月收支对比</h2>
+              <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[var(--primary)]"></span>支出</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[var(--success)]"></span>收入</span>
+              </div>
+            </div>
+            <div id="annual-months-chart" class="w-full overflow-x-auto no-scrollbar"></div>
+          </div>
+        </div>
+
+        <!-- Donut Chart Card (Shared for Month & Year) -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold">分类占比</h2>
+            <div class="flex items-center gap-2">
+              <h2 id="stats-donut-title" class="text-sm font-semibold">分类占比</h2>
+              <span id="stats-count-label" class="text-xs text-[var(--muted-foreground)] tabular-nums">共 0 笔</span>
+            </div>
             <span id="stats-total-label" class="text-xs font-medium tabular-nums text-[var(--muted-foreground)]">合计 ¥0.00</span>
           </div>
           <div id="donut-chart-container" class="flex flex-col items-center justify-center py-2"></div>
           <div id="category-ranking" class="space-y-2.5 pt-2 border-t border-[var(--border)]"></div>
         </div>
 
-        <!-- Daily Trend Card -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <!-- Daily Trend Card (Month mode) -->
+        <div id="monthly-trend-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-semibold">每日趋势</h2>
             <span id="stats-avg-label" class="text-xs text-[var(--muted-foreground)] tabular-nums">日均 ¥0.00</span>
@@ -665,6 +707,7 @@
         filterType: 'all',
         searchQuery: '',
         statType: 'expense',
+        statPeriod: 'month',
         editingId: null,
         entryType: 'expense',
         entryCategory: 'food',
@@ -807,14 +850,102 @@
         });
       }
 
+      function renderAnnualSection(yearTxs) {
+        const yearExp = yearTxs.filter(t => t.type === 'expense');
+        const yearInc = yearTxs.filter(t => t.type === 'income');
+        const totalExp = yearExp.reduce((s, t) => s + t.amount, 0);
+        const totalInc = yearInc.reduce((s, t) => s + t.amount, 0);
+        const balance = totalInc - totalExp;
+        const savingsRate = totalInc > 0 ? Math.round((balance / totalInc) * 100) : 0;
+
+        el('annual-title').textContent = `${state.year} 年度收支报告`;
+        el('annual-savings-rate').textContent = totalInc > 0 ? `储蓄率 ${savingsRate}%` : '暂无收入';
+        el('annual-total-expense').textContent = formatMoney(totalExp);
+        el('annual-total-income').textContent = formatMoney(totalInc);
+        el('annual-total-balance').textContent = (balance >= 0 ? '' : '-') + formatMoney(Math.abs(balance));
+        el('annual-total-balance').className = `text-sm font-bold tabular-nums mt-0.5 ${balance < 0 ? 'text-[var(--error)]' : 'text-[var(--foreground)]'}`;
+
+        // Monthly 1..12 totals
+        const mExp = Array(12).fill(0);
+        const mInc = Array(12).fill(0);
+        yearExp.forEach(t => {
+          const m = Number(t.date.split('-')[1]);
+          if (m >= 1 && m <= 12) mExp[m - 1] += t.amount;
+        });
+        yearInc.forEach(t => {
+          const m = Number(t.date.split('-')[1]);
+          if (m >= 1 && m <= 12) mInc[m - 1] += t.amount;
+        });
+
+        const maxVal = Math.max(...mExp, ...mInc, 1);
+        const groupW = 28;
+        const gap = 6;
+        const svgW = 12 * (groupW + gap);
+        const svgH = 104;
+        const bars = Array.from({ length: 12 }, (_, i) => {
+          const x = i * (groupW + gap);
+          const hExp = mExp[i] > 0 ? Math.max(4, Math.round((mExp[i] / maxVal) * 72)) : 2;
+          const hInc = mInc[i] > 0 ? Math.max(4, Math.round((mInc[i] / maxVal) * 72)) : 2;
+          const yExp = 78 - hExp;
+          const yInc = 78 - hInc;
+          const fillExp = mExp[i] > 0 ? 'var(--primary)' : 'var(--content)';
+          const fillInc = mInc[i] > 0 ? 'var(--success)' : 'var(--content)';
+          return `
+            <rect x="${x + 2}" y="${yExp}" width="10" height="${hExp}" rx="3" fill="${fillExp}"><title>${i + 1}月支出: ${formatMoney(mExp[i])}</title></rect>
+            <rect x="${x + 14}" y="${yInc}" width="10" height="${hInc}" rx="3" fill="${fillInc}"><title>${i + 1}月收入: ${formatMoney(mInc[i])}</title></rect>
+            <text x="${x + 13}" y="97" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${i + 1}月</text>
+          `;
+        }).join('');
+        el('annual-months-chart').innerHTML = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="block">${bars}</svg>`;
+
+        // Highlights
+        const maxExpTx = yearExp.slice().sort((a, b) => b.amount - a.amount)[0];
+        const peakExpMonthIdx = mExp.indexOf(Math.max(...mExp));
+        const activeMonths = mExp.filter(v => v > 0).length || 1;
+        const accCounts = new Map();
+        yearTxs.forEach(t => accCounts.set(t.account, (accCounts.get(t.account) || 0) + 1));
+        const topAcc = Array.from(accCounts.entries()).sort((a, b) => b[1] - a[1])[0];
+
+        el('annual-highlights').innerHTML = `
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5 space-y-0.5">
+            <div class="text-[var(--muted-foreground)]">月均支出</div>
+            <div class="font-semibold tabular-nums">${formatMoney(totalExp / activeMonths)}</div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5 space-y-0.5">
+            <div class="text-[var(--muted-foreground)]">支出最高月</div>
+            <div class="font-semibold tabular-nums">${mExp[peakExpMonthIdx] > 0 ? `${peakExpMonthIdx + 1}月 · ${formatMoney(mExp[peakExpMonthIdx])}` : '暂无'}</div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5 space-y-0.5">
+            <div class="text-[var(--muted-foreground)]">最大单笔支出</div>
+            <div class="font-semibold tabular-nums truncate">${maxExpTx ? `${formatMoney(maxExpTx.amount)} · ${getCategoryMeta('expense', maxExpTx.category).name}` : '暂无'}</div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5 space-y-0.5">
+            <div class="text-[var(--muted-foreground)]">最常用账户</div>
+            <div class="font-semibold tabular-nums">${topAcc ? `${topAcc[0]} (${topAcc[1]}笔)` : '暂无'}</div>
+          </div>
+        `;
+      }
+
       function renderStatsTab() {
-        const monthTxs = getMonthTransactions().filter(t => t.type === state.statType);
-        const total = monthTxs.reduce((s, t) => s + t.amount, 0);
-        el('stats-count-label').textContent = `共 ${monthTxs.length} 笔`;
+        const isYear = state.statPeriod === 'year';
+        el('annual-report-cards').classList.toggle('hidden', !isYear);
+        el('monthly-trend-card').classList.toggle('hidden', isYear);
+        el('stats-donut-title').textContent = isYear ? `${state.year}年分类占比` : '分类占比';
+
+        const yearPrefix = `${state.year}-`;
+        const yearTxsAll = state.transactions.filter(t => t.date.startsWith(yearPrefix));
+        if (isYear) {
+          renderAnnualSection(yearTxsAll);
+        }
+
+        const baseTxs = isYear ? yearTxsAll : getMonthTransactions();
+        const txs = baseTxs.filter(t => t.type === state.statType);
+        const total = txs.reduce((s, t) => s + t.amount, 0);
+        el('stats-count-label').textContent = `共 ${txs.length} 笔`;
         el('stats-total-label').textContent = `合计 ${formatMoney(total)}`;
 
         const byCat = new Map();
-        monthTxs.forEach(t => byCat.set(t.category, (byCat.get(t.category) || 0) + t.amount));
+        txs.forEach(t => byCat.set(t.category, (byCat.get(t.category) || 0) + t.amount));
         const ranked = Array.from(byCat.entries())
           .map(([catId, amount]) => ({ catId, amount, meta: getCategoryMeta(state.statType, catId) }))
           .sort((a, b) => b.amount - a.amount);
@@ -823,7 +954,7 @@
         const rankingEl = el('category-ranking');
 
         if (ranked.length === 0) {
-          donutContainer.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-8">本月暂无${state.statType === 'expense' ? '支出' : '收入'}数据</p>`;
+          donutContainer.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-8">${isYear ? '本年' : '本月'}暂无${state.statType === 'expense' ? '支出' : '收入'}数据</p>`;
           rankingEl.innerHTML = '';
         } else {
           const r = 56;
@@ -872,33 +1003,35 @@
           }).join('');
         }
 
-        // Daily Trend SVG
-        const daysInMonth = new Date(state.year, state.month, 0).getDate();
-        const daily = Array(daysInMonth).fill(0);
-        monthTxs.forEach(t => {
-          const day = Number(t.date.split('-')[2]);
-          if (day >= 1 && day <= daysInMonth) daily[day - 1] += t.amount;
-        });
-        const maxDay = Math.max(...daily, 1);
-        const activeDays = daily.filter(v => v > 0).length || 1;
-        el('stats-avg-label').textContent = `日均 ${formatMoney(total / activeDays)}`;
+        if (!isYear) {
+          // Daily Trend SVG
+          const daysInMonth = new Date(state.year, state.month, 0).getDate();
+          const daily = Array(daysInMonth).fill(0);
+          txs.forEach(t => {
+            const day = Number(t.date.split('-')[2]);
+            if (day >= 1 && day <= daysInMonth) daily[day - 1] += t.amount;
+          });
+          const maxDay = Math.max(...daily, 1);
+          const activeDays = daily.filter(v => v > 0).length || 1;
+          el('stats-avg-label').textContent = `日均 ${formatMoney(total / activeDays)}`;
 
-        const barW = 10;
-        const gap = 4;
-        const svgW = daysInMonth * (barW + gap);
-        const svgH = 96;
-        const bars = daily.map((val, i) => {
-          const h = val > 0 ? Math.max(4, Math.round((val / maxDay) * 64)) : 2;
-          const x = i * (barW + gap);
-          const y = 72 - h;
-          const fill = val > 0 ? 'var(--primary)' : 'var(--content)';
-          const label = (i + 1 === 1 || (i + 1) % 5 === 0 || i + 1 === daysInMonth)
-            ? `<text x="${x + barW / 2}" y="90" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${i + 1}</text>`
-            : '';
-          return `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="3" fill="${fill}"><title>${state.month}月${i + 1}日: ${formatMoney(val)}</title></rect>${label}`;
-        }).join('');
+          const barW = 10;
+          const gap = 4;
+          const svgW = daysInMonth * (barW + gap);
+          const svgH = 96;
+          const bars = daily.map((val, i) => {
+            const h = val > 0 ? Math.max(4, Math.round((val / maxDay) * 64)) : 2;
+            const x = i * (barW + gap);
+            const y = 72 - h;
+            const fill = val > 0 ? 'var(--primary)' : 'var(--content)';
+            const label = (i + 1 === 1 || (i + 1) % 5 === 0 || i + 1 === daysInMonth)
+              ? `<text x="${x + barW / 2}" y="90" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${i + 1}</text>`
+              : '';
+            return `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="3" fill="${fill}"><title>${state.month}月${i + 1}日: ${formatMoney(val)}</title></rect>${label}`;
+          }).join('');
 
-        el('trend-chart-container').innerHTML = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="block">${bars}</svg>`;
+          el('trend-chart-container').innerHTML = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="block">${bars}</svg>`;
+        }
       }
 
       function updateLockUI() {
@@ -1176,6 +1309,19 @@
       });
 
       el('quick-budget-btn').addEventListener('click', () => switchTab('settings'));
+
+      document.querySelectorAll('.stat-period-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.statPeriod = btn.dataset.statPeriod;
+          document.querySelectorAll('.stat-period-btn').forEach(b => {
+            const active = b.dataset.statPeriod === state.statPeriod;
+            b.classList.toggle('bg-[var(--primary)]', active);
+            b.classList.toggle('text-[var(--primary-foreground)]', active);
+            b.classList.toggle('text-[var(--muted-foreground)]', !active);
+          });
+          renderStatsTab();
+        });
+      });
 
       document.querySelectorAll('.stat-type-btn').forEach(btn => {
         btn.addEventListener('click', () => {
