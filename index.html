@@ -1467,7 +1467,27 @@
           await worker.setParameters({tessedit_pageseg_mode:'11'});
           const {data} = await worker.recognize(c);
           if (scanJob !== job) return;
-          const result = readReceipt(data.text);
+          let result = readReceipt(data.text);
+          // Mixed language recognition sometimes renders Chinese names as Latin letters.
+          if ((!result.error && (!/[\u3400-\u9fff]/.test(result.note) || !result.account)) ||
+              result.error?.startsWith('未识别到金额')) {
+            await worker.reinitialize('chi_sim');
+            if (scanJob !== job) return;
+            await worker.setParameters({tessedit_pageseg_mode:'11'});
+            const chinese = await worker.recognize(c);
+            if (scanJob !== job) return;
+            const alt = readReceipt(chinese.data.text);
+            if (result.error) result = alt;
+            else if (!alt.error) {
+              if (result.amount !== alt.amount) result.check.push('金额');
+              if (!result.account && alt.account) result.account = alt.account;
+              if (!result.date && alt.date) result.date = alt.date;
+              if (/[\u3400-\u9fff]/.test(alt.note) && !/[\u3400-\u9fff]/.test(result.note)) {
+                result.note = alt.note;
+                if (result.type === alt.type) result.category = alt.category;
+              }
+            }
+          }
           if (result.error) return finishScan(result.error);
           state.expr = result.amount.toFixed(2);
           state.entryType = result.type;
@@ -1475,6 +1495,7 @@
           el('entry-date').value = result.date || todayStr();
           el('entry-account').value = result.account || el('entry-account').value;
           el('entry-note').value = result.note;
+          if (!result.note || /^[A-Z]{3,}$/.test(result.note)) result.check.push('备注');
           fromImage = true;
           updateEntryTypeUI();
           updateAmountDisplay();
