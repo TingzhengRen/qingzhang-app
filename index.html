@@ -422,7 +422,7 @@
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-semibold">导入微信 / 支付宝账单</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">本地解析 CSV，自动映射分类并过滤重复项</p>
+            <p class="text-xs text-[var(--muted-foreground)]">支持 Excel (.xlsx) 与 CSV，自动映射分类并去重</p>
           </div>
           <button id="close-import-sheet-btn" type="button" aria-label="关闭" class="w-7 h-7 rounded-full bg-[var(--content)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -438,7 +438,7 @@
         <!-- How to Get Bill Guide (Collapsible) -->
         <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3 space-y-2">
           <button id="toggle-bill-guide-btn" type="button" class="w-full flex items-center justify-between text-xs font-medium">
-            <span id="bill-guide-title">如何获取微信支付账单 CSV？</span>
+            <span id="bill-guide-title">如何获取微信支付账单（Excel / CSV）？</span>
             <svg id="bill-guide-chevron" class="w-4 h-4 text-[var(--muted-foreground)] transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div id="bill-guide-body" class="text-xs text-[var(--muted-foreground)] space-y-1 leading-relaxed pt-1 border-t border-[var(--border)]"></div>
@@ -448,9 +448,9 @@
         <div class="space-y-2">
           <label id="bill-dropzone" class="flex flex-col items-center justify-center gap-1.5 py-5 px-4 rounded-2xl border-2 border-dashed border-[var(--border)] bg-[var(--content)]/60 hover:border-[var(--primary)] transition-colors cursor-pointer text-center">
             <svg class="w-6 h-6 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <span class="text-xs font-medium text-[var(--foreground)]">点击选择微信或支付宝账单 CSV 文件</span>
-            <span class="text-xs text-[var(--muted-foreground)]">自动兼容 UTF-8 与支付宝 GBK 编码</span>
-            <input id="bill-file-input" type="file" accept=".csv,.txt,text/csv" class="hidden" />
+            <span class="text-xs font-medium text-[var(--foreground)]">点击选择微信或支付宝账单（Excel .xlsx / CSV）</span>
+            <span class="text-xs text-[var(--muted-foreground)]">本地解析 .xlsx 表格、UTF-8 与支付宝 GBK 编码</span>
+            <input id="bill-file-input" type="file" accept=".csv,.xlsx,.xls,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden" />
           </label>
 
           <div class="flex items-center justify-between gap-2 text-xs">
@@ -1299,19 +1299,19 @@
       // ---- WeChat & Alipay Bill Import Logic ----
       const BILL_GUIDES = {
         wechat: {
-          title: '如何获取微信支付账单 CSV？',
+          title: '如何获取微信支付账单（Excel / CSV）？',
           steps: [
             '1. 打开微信 → 「我」→「服务」→「钱包」→ 右上角「账单」。',
             '2. 点击右上角「常见问题」→「下载账单」→「用于个人对账」。',
-            '3. 选择账单时间范围并填写邮箱，收到邮件后下载解压得到 .csv 文件，在此上传即可。'
+            '3. 选择时间范围并发送至邮箱，下载解压得到 .xlsx 或 .csv 文件，在此直接上传即可。'
           ]
         },
         alipay: {
-          title: '如何获取支付宝账单 CSV？',
+          title: '如何获取支付宝账单（Excel / CSV）？',
           steps: [
             '1. 打开支付宝 → 「我的」→「账单」→ 右上角「…」。',
             '2. 选择「开具交易流水证明」→「用于个人对账」。',
-            '3. 选择时间范围并发送至邮箱，下载解压得到 .csv 文件后在此上传（自动兼容 GBK 编码）。'
+            '3. 选择时间范围并发送至邮箱，下载解压得到 .csv 或 .xlsx 文件后在此上传（自动兼容 GBK 编码）。'
           ]
         }
       };
@@ -1403,33 +1403,153 @@
         return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
       }
 
+      function colRefToIndex(ref) {
+        const letters = (ref || '').replace(/[0-9]/g, '').toUpperCase();
+        let idx = 0;
+        for (let i = 0; i < letters.length; i++) {
+          idx = idx * 26 + (letters.charCodeAt(i) - 64);
+        }
+        return Math.max(0, idx - 1);
+      }
+
+      function excelSerialToDateStr(serial) {
+        const n = Number(serial);
+        if (!isFinite(n) || n < 20000 || n > 100000) return String(serial);
+        const utcDays = Math.floor(n - 25569);
+        const dt = new Date(utcDays * 86400000);
+        return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+      }
+
+      async function unzipTextEntries(buffer, targetNames) {
+        const bytes = new Uint8Array(buffer);
+        const view = new DataView(buffer);
+        let eocd = -1;
+        for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+          if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) {
+            eocd = i;
+            break;
+          }
+        }
+        if (eocd === -1) throw new Error('无效的 .xlsx 文件');
+
+        const totalEntries = view.getUint16(eocd + 10, true);
+        let cdPos = view.getUint32(eocd + 16, true);
+        const out = {};
+
+        for (let e = 0; e < totalEntries; e++) {
+          if (view.getUint32(cdPos, true) !== 0x02014b50) break;
+          const method = view.getUint16(cdPos + 10, true);
+          const compSize = view.getUint32(cdPos + 20, true);
+          const nameLen = view.getUint16(cdPos + 28, true);
+          const extraLen = view.getUint16(cdPos + 30, true);
+          const commentLen = view.getUint16(cdPos + 32, true);
+          const localOffset = view.getUint32(cdPos + 42, true);
+          const name = new TextDecoder('utf-8').decode(bytes.subarray(cdPos + 46, cdPos + 46 + nameLen));
+          cdPos += 46 + nameLen + extraLen + commentLen;
+
+          if (!targetNames.some(t => name === t || name.startsWith(t))) continue;
+          if (view.getUint32(localOffset, true) !== 0x04034b50) continue;
+
+          const lNameLen = view.getUint16(localOffset + 26, true);
+          const lExtraLen = view.getUint16(localOffset + 28, true);
+          const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+          const slice = bytes.subarray(dataStart, dataStart + compSize);
+
+          if (method === 0) {
+            out[name] = new TextDecoder('utf-8').decode(slice);
+          } else if (method === 8) {
+            if (typeof DecompressionStream === 'undefined') {
+              throw new Error('当前浏览器不支持内置解压，请另存为 CSV 后导入');
+            }
+            const ds = new DecompressionStream('deflate-raw');
+            const stream = new Blob([slice]).stream().pipeThrough(ds);
+            out[name] = await new Response(stream).text();
+          }
+        }
+        return out;
+      }
+
+      async function parseXlsxBuffer(buffer) {
+        const files = await unzipTextEntries(buffer, ['xl/sharedStrings.xml', 'xl/worksheets/sheet']);
+        const sheetName = Object.keys(files).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0];
+        if (!sheetName) return { error: '未在 Excel 文件中找到工作表数据' };
+
+        const parser = new DOMParser();
+        const sharedStrings = [];
+        if (files['xl/sharedStrings.xml']) {
+          const ssDoc = parser.parseFromString(files['xl/sharedStrings.xml'], 'application/xml');
+          const sis = ssDoc.getElementsByTagName('si');
+          for (let i = 0; i < sis.length; i++) {
+            const ts = sis[i].getElementsByTagName('t');
+            let str = '';
+            for (let j = 0; j < ts.length; j++) str += ts[j].textContent || '';
+            sharedStrings.push(str);
+          }
+        }
+
+        const sheetDoc = parser.parseFromString(files[sheetName], 'application/xml');
+        const rowEls = sheetDoc.getElementsByTagName('row');
+        const rows = [];
+
+        for (let r = 0; r < rowEls.length; r++) {
+          const rowArr = [];
+          const cells = rowEls[r].getElementsByTagName('c');
+          for (let c = 0; c < cells.length; c++) {
+            const cell = cells[c];
+            const ref = cell.getAttribute('r');
+            const colIdx = ref ? colRefToIndex(ref) : c;
+            const type = cell.getAttribute('t');
+            let val = '';
+
+            if (type === 's') {
+              const vEl = cell.getElementsByTagName('v')[0];
+              const idx = vEl ? parseInt(vEl.textContent, 10) : -1;
+              val = idx >= 0 && idx < sharedStrings.length ? sharedStrings[idx] : '';
+            } else if (type === 'inlineStr') {
+              const ts = cell.getElementsByTagName('t');
+              for (let j = 0; j < ts.length; j++) val += ts[j].textContent || '';
+            } else {
+              const vEl = cell.getElementsByTagName('v')[0];
+              val = vEl ? (vEl.textContent || '') : '';
+            }
+            rowArr[colIdx] = val.trim();
+          }
+          if (rowArr.some(x => x && x.length > 0)) rows.push(rowArr);
+        }
+        return parseBillRows(rows);
+      }
+
       function parseBillCsvText(text) {
         const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim().length > 0);
+        return parseBillRows(lines.map(parseCsvLine));
+      }
+
+      function parseBillRows(rows) {
         let headerIdx = -1;
         let platform = '';
 
-        for (let i = 0; i < lines.length; i++) {
-          const l = lines[i];
-          if (l.includes('交易时间') && l.includes('收/支') && (l.includes('金额') || l.includes('金额(元)'))) {
+        for (let i = 0; i < rows.length; i++) {
+          const joined = (rows[i] || []).join(' ');
+          if (joined.includes('交易时间') && joined.includes('收/支') && (joined.includes('金额') || joined.includes('金额(元)'))) {
             headerIdx = i;
-            if (l.includes('交易分类') || l.includes('商品说明') || l.includes('收/付款方式')) {
+            if (joined.includes('交易分类') || joined.includes('商品说明') || joined.includes('收/付款方式')) {
               platform = '支付宝';
-            } else if (l.includes('交易类型') || l.includes('支付方式') || l.includes('当前状态')) {
+            } else if (joined.includes('交易类型') || joined.includes('支付方式') || joined.includes('当前状态')) {
               platform = '微信';
             } else {
               platform = importState.sourceTab === 'alipay' ? '支付宝' : '微信';
             }
             break;
           }
-          if (l.includes('微信支付账单')) platform = '微信';
-          if (l.includes('支付宝') && l.includes('账单')) platform = '支付宝';
+          if (joined.includes('微信支付账单')) platform = '微信';
+          if (joined.includes('支付宝') && joined.includes('账单')) platform = '支付宝';
         }
 
         if (headerIdx === -1) {
-          return { error: '未识别到微信或支付宝账单表头，请确认上传的是官方导出的 CSV 文件' };
+          return { error: '未识别到微信或支付宝账单表头，请确认上传的是官方导出的 Excel (.xlsx) 或 CSV 文件' };
         }
 
-        const headers = parseCsvLine(lines[headerIdx]);
+        const headers = rows[headerIdx].map(h => (h || '').trim());
         const idxOf = (names) => headers.findIndex(h => names.some(n => h.includes(n)));
 
         const iTime = idxOf(['交易时间', '付款时间', '创建时间']);
@@ -1452,9 +1572,9 @@
         let skippedNeutral = 0;
         let skippedDupe = 0;
 
-        for (let r = headerIdx + 1; r < lines.length; r++) {
-          const cols = parseCsvLine(lines[r]);
-          if (cols.length < 4) continue;
+        for (let r = headerIdx + 1; r < rows.length; r++) {
+          const cols = rows[r];
+          if (!cols || cols.length < 4) continue;
 
           const dirRaw = (cols[iDir] || '').trim();
           const statusRaw = iStatus >= 0 ? (cols[iStatus] || '').trim() : '';
@@ -1475,7 +1595,10 @@
           if (!(amtNum > 0)) continue;
           const amount = Math.round(amtNum * 100) / 100;
 
-          const date = normalizeBillDate(cols[iTime]);
+          const rawDate = cols[iTime];
+          const date = /^\d+(\.\d+)?$/.test(String(rawDate || '').trim())
+            ? excelSerialToDateStr(rawDate)
+            : normalizeBillDate(rawDate);
           const peer = iPeer >= 0 ? (cols[iPeer] || '').trim() : '';
           const goods = iGoods >= 0 ? (cols[iGoods] || '').trim() : '';
           const rawCat = iCat >= 0 ? (cols[iCat] || '').trim() : '';
@@ -1599,10 +1722,29 @@
       el('bill-file-input').addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
+        const nameLower = (file.name || '').toLowerCase();
         const reader = new FileReader();
-        reader.onload = () => {
-          const text = decodeBillBuffer(reader.result);
-          renderBillPreview(parseBillCsvText(text));
+        reader.onload = async () => {
+          try {
+            const buf = reader.result;
+            const head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+            const isZip = head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
+            const isLegacyXls = head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0;
+
+            if (isLegacyXls || (nameLower.endsWith('.xls') && !isZip)) {
+              showToast('暂不支持旧版 .xls 二进制格式，请另存为 .xlsx 或 .csv');
+              return;
+            }
+            if (isZip || nameLower.endsWith('.xlsx')) {
+              const res = await parseXlsxBuffer(buf);
+              renderBillPreview(res);
+            } else {
+              const text = decodeBillBuffer(buf);
+              renderBillPreview(parseBillCsvText(text));
+            }
+          } catch (err) {
+            showToast(err && err.message ? err.message : '账单文件解析失败');
+          }
         };
         reader.readAsArrayBuffer(file);
         e.target.value = '';
