@@ -1102,12 +1102,42 @@
             </div>
           `;
 
+          let details = '';
+          if (selItem) {
+            const catTxs = txs.filter(t => t.category === selItem.catId).sort((a, b) => b.amount - a.amount);
+            const limit = isYear ? 6 : 8;
+            details = `
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold">${selItem.meta.name}明细（共 ${catTxs.length} 笔）</span>
+                <span class="text-[var(--muted-foreground)]">${isYear ? (catTxs.length > limit ? '金额最高的 6 笔' : '金额从高到低') : '按金额排序'}</span>
+              </div>
+              <div class="divide-y divide-[var(--border)] bg-[var(--content)]/50 border border-[var(--border)] rounded-xl">
+                ${catTxs.slice(0, limit).map(tx => `
+                  <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[var(--muted-foreground)] tabular-nums">${escapeHtml(String(tx.date))}</span>
+                        <span class="px-1 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">${escapeHtml(String((isYear && billPlatform(tx)) || tx.account || '未标注'))}</span>
+                      </div>
+                      ${tx.note ? `<p class="text-[var(--foreground)] ${isYear ? "break-words" : "truncate"} mt-0.5">${escapeHtml(tx.note)}</p>` : ''}
+                    </div>
+                    <span class="font-semibold tabular-nums shrink-0">${formatMoney(tx.amount)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          }
+          drilldownEl.classList.toggle('hidden', isYear || !selItem);
+          drilldownEl.innerHTML = isYear ? '' : details;
+
           rankingEl.innerHTML = ranked.map((item, idx) => {
             const pct = ((item.amount / total) * 100).toFixed(1);
             const color = `var(${CHART_VARS[idx % CHART_VARS.length]})`;
             const isSel = state.selectedStatCategory === item.catId;
+            const expanded = isYear && isSel;
             return `
-              <button type="button" data-cat-id="${item.catId}" class="rank-cat-btn w-full text-left p-2 rounded-xl transition-colors space-y-1 ${isSel ? 'bg-[var(--content)] ring-1 ring-[var(--primary)]' : 'hover:bg-[var(--content)]/50'}">
+              <div class="${expanded ? 'annual-category-open rounded-xl bg-[var(--content)] ring-1 ring-[var(--primary)]' : ''}">
+              <button type="button" aria-expanded="${isSel}" data-cat-id="${item.catId}" class="rank-cat-btn w-full text-left p-2 rounded-xl transition-colors space-y-1 ${expanded ? '' : isSel ? 'bg-[var(--content)] ring-1 ring-[var(--primary)]' : 'hover:bg-[var(--content)]/50'}">
                 <div class="flex items-center justify-between text-xs">
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color}"></span>
@@ -1120,12 +1150,17 @@
                   <div class="h-full rounded-full" style="width: ${pct}%; background-color: ${color}"></div>
                 </div>
               </button>
+              ${expanded ? `<div class="space-y-2 px-2 pb-2">${details}</div>` : ''}
+              </div>
             `;
           }).join('');
 
           const toggleCat = (catId) => {
             state.selectedStatCategory = state.selectedStatCategory === catId ? null : catId;
             renderStatsTab();
+            if (isYear && state.selectedStatCategory) {
+              rankingEl.querySelector('.annual-category-open')?.scrollIntoView({ block: 'nearest' });
+            }
           };
           donutContainer.querySelectorAll('.donut-slice').forEach(s => {
             s.addEventListener('click', (e) => {
@@ -1142,33 +1177,6 @@
           rankingEl.querySelectorAll('.rank-cat-btn').forEach(b => {
             b.addEventListener('click', () => toggleCat(b.dataset.catId));
           });
-
-          if (selItem) {
-            const catTxs = txs.filter(t => t.category === selItem.catId).sort((a, b) => b.amount - a.amount);
-            drilldownEl.classList.remove('hidden');
-            drilldownEl.innerHTML = `
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold">${selItem.meta.name}明细（共 ${catTxs.length} 笔）</span>
-                <span class="text-[var(--muted-foreground)]">按金额排序</span>
-              </div>
-              <div class="divide-y divide-[var(--border)] bg-[var(--content)]/50 border border-[var(--border)] rounded-xl">
-                ${catTxs.slice(0, 8).map(tx => `
-                  <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-[var(--muted-foreground)] tabular-nums">${tx.date}</span>
-                        <span class="px-1 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">${tx.account}</span>
-                      </div>
-                      ${tx.note ? `<p class="text-[var(--foreground)] truncate mt-0.5">${escapeHtml(tx.note)}</p>` : ''}
-                    </div>
-                    <span class="font-semibold tabular-nums shrink-0">${formatMoney(tx.amount)}</span>
-                  </div>
-                `).join('')}
-              </div>
-            `;
-          } else {
-            drilldownEl.classList.add('hidden');
-          }
         }
 
         if (!isYear) {
