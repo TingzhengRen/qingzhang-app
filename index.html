@@ -186,6 +186,15 @@
           </div>
         </div>
 
+        <!-- Account / Source Filter Pills -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs">
+          <button type="button" data-acc-filter="all" class="acc-filter-pill shrink-0 px-2.5 py-1 rounded-full border font-medium bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]">全部来源</button>
+          <button type="button" data-acc-filter="微信" class="acc-filter-pill shrink-0 px-2.5 py-1 rounded-full border font-medium bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]">微信</button>
+          <button type="button" data-acc-filter="支付宝" class="acc-filter-pill shrink-0 px-2.5 py-1 rounded-full border font-medium bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]">支付宝</button>
+          <button type="button" data-acc-filter="银行卡" class="acc-filter-pill shrink-0 px-2.5 py-1 rounded-full border font-medium bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]">银行卡</button>
+          <button type="button" data-acc-filter="现金" class="acc-filter-pill shrink-0 px-2.5 py-1 rounded-full border font-medium bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]">现金</button>
+        </div>
+
         <!-- Collapsible Search Bar -->
         <div id="search-bar-wrap" class="hidden">
           <div class="relative">
@@ -216,8 +225,16 @@
         <!-- Annual Overview & 12-Month Trend (only in Year mode) -->
         <div id="annual-report-cards" class="hidden space-y-4">
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 id="annual-title" class="text-sm font-semibold">2026 年度收支报告</h2>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button id="annual-prev-year-btn" type="button" aria-label="上一年" class="w-6 h-6 rounded-full bg-[var(--content)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <h2 id="annual-title" class="text-sm font-semibold tabular-nums">2026 年度收支报告</h2>
+                <button id="annual-next-year-btn" type="button" aria-label="下一年" class="w-6 h-6 rounded-full bg-[var(--content)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              </div>
               <span id="annual-savings-rate" class="text-xs px-2 py-0.5 rounded-full bg-[var(--content)] text-[var(--foreground)] font-medium tabular-nums">储蓄率 0%</span>
             </div>
             <div class="grid grid-cols-3 gap-2 text-center bg-[var(--content)] border border-[var(--border)] rounded-xl p-3">
@@ -235,6 +252,15 @@
               </div>
             </div>
             <div id="annual-highlights" class="grid grid-cols-2 gap-2 text-xs"></div>
+          </div>
+
+          <!-- Multi-Year Comparison Card -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold">各年度花销对比</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">点击年份切换查看</span>
+            </div>
+            <div id="annual-years-compare" class="space-y-2"></div>
           </div>
 
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
@@ -258,8 +284,10 @@
             </div>
             <span id="stats-total-label" class="text-xs font-medium tabular-nums text-[var(--muted-foreground)]">合计 ¥0.00</span>
           </div>
+          <p class="text-xs text-[var(--muted-foreground)] -mt-2">点击饼图扇区或下方分类可查看占比与明细</p>
           <div id="donut-chart-container" class="flex flex-col items-center justify-center py-2"></div>
-          <div id="category-ranking" class="space-y-2.5 pt-2 border-t border-[var(--border)]"></div>
+          <div id="category-ranking" class="space-y-2 pt-2 border-t border-[var(--border)]"></div>
+          <div id="category-drilldown" class="hidden space-y-2 pt-2 border-t border-[var(--border)]"></div>
         </div>
 
         <!-- Daily Trend Card (Month mode) -->
@@ -705,9 +733,11 @@
         month: now.getMonth() + 1,
         activeTab: 'list',
         filterType: 'all',
+        filterAccount: 'all',
         searchQuery: '',
         statType: 'expense',
         statPeriod: 'month',
+        selectedStatCategory: null,
         editingId: null,
         entryType: 'expense',
         entryCategory: 'food',
@@ -781,9 +811,14 @@
         const q = state.searchQuery.trim().toLowerCase();
         const filtered = monthTxs.filter(t => {
           if (state.filterType !== 'all' && t.type !== state.filterType) return false;
+          if (state.filterAccount !== 'all') {
+            const matchAcc = t.account === state.filterAccount;
+            const matchSrc = t.source === `${state.filterAccount}账单`;
+            if (!matchAcc && !matchSrc) return false;
+          }
           if (!q) return true;
           const cat = getCategoryMeta(t.type, t.category);
-          return (t.note || '').toLowerCase().includes(q) || cat.name.includes(q) || (t.account || '').toLowerCase().includes(q);
+          return (t.note || '').toLowerCase().includes(q) || cat.name.includes(q) || (t.account || '').toLowerCase().includes(q) || (t.source || '').toLowerCase().includes(q);
         });
 
         const container = el('transaction-groups');
@@ -791,7 +826,7 @@
           container.innerHTML = `
             <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl py-10 px-4 text-center space-y-2">
               <p class="text-sm font-medium">本月暂无符合条件的账单</p>
-              <p class="text-xs text-[var(--muted-foreground)]">点击下方「记一笔」快速记录今日收支</p>
+              <p class="text-xs text-[var(--muted-foreground)]">点击下方「记一笔」或上方「导入账单」添加记录</p>
             </div>
           `;
           return;
@@ -822,6 +857,9 @@
                   const cat = getCategoryMeta(item.type, item.category);
                   const sign = item.type === 'expense' ? '-' : '+';
                   const amtColor = item.type === 'income' ? 'text-[var(--success)]' : 'text-[var(--foreground)]';
+                  const sourceTag = item.source
+                    ? `<span class="text-xs px-1.5 py-0.5 rounded ${item.source.includes('微信') ? 'bg-[var(--success)]/15 text-[var(--success)]' : 'bg-[var(--primary)]/15 text-[var(--primary)]'} shrink-0">${item.source.replace('账单', '导入')}</span>`
+                    : '';
                   return `
                     <button type="button" data-edit-id="${item.id}" class="tx-row w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left hover:bg-[var(--content)]/50 transition-colors">
                       <div class="flex items-center gap-3 min-w-0">
@@ -829,9 +867,10 @@
                           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${cat.icon}</svg>
                         </div>
                         <div class="min-w-0">
-                          <div class="flex items-center gap-1.5">
+                          <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="text-sm font-medium truncate">${cat.name}</span>
                             <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)] shrink-0">${item.account}</span>
+                            ${sourceTag}
                           </div>
                           ${item.note ? `<p class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${escapeHtml(item.note)}</p>` : ''}
                         </div>
@@ -898,13 +937,9 @@
         }).join('');
         el('annual-months-chart').innerHTML = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="block">${bars}</svg>`;
 
-        // Highlights
-        const maxExpTx = yearExp.slice().sort((a, b) => b.amount - a.amount)[0];
-        const peakExpMonthIdx = mExp.indexOf(Math.max(...mExp));
-        const activeMonths = mExp.filter(v => v > 0).length || 1;
-        const accCounts = new Map();
-        yearTxs.forEach(t => accCounts.set(t.account, (accCounts.get(t.account) || 0) + 1));
-        const topAcc = Array.from(accCounts.entries()).sort((a, b) => b[1] - a[1])[0];
+        // WeChat vs Alipay annual spending
+        const wxExp = yearExp.filter(t => t.account === '微信' || t.source === '微信账单').reduce((s, t) => s + t.amount, 0);
+        const aliExp = yearExp.filter(t => t.account === '支付宝' || t.source === '支付宝账单').reduce((s, t) => s + t.amount, 0);
 
         el('annual-highlights').innerHTML = `
           <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5 space-y-0.5">
@@ -920,10 +955,48 @@
             <div class="font-semibold tabular-nums truncate">${maxExpTx ? `${formatMoney(maxExpTx.amount)} · ${getCategoryMeta('expense', maxExpTx.category).name}` : '暂无'}</div>
           </div>
           <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5 space-y-0.5">
-            <div class="text-[var(--muted-foreground)]">最常用账户</div>
-            <div class="font-semibold tabular-nums">${topAcc ? `${topAcc[0]} (${topAcc[1]}笔)` : '暂无'}</div>
+            <div class="text-[var(--muted-foreground)]">微信 / 支付宝支出</div>
+            <div class="font-semibold tabular-nums truncate">微 ${formatMoney(wxExp)} · 支 ${formatMoney(aliExp)}</div>
           </div>
         `;
+
+        // Multi-Year Comparison
+        const yearMap = new Map();
+        yearMap.set(state.year, { exp: 0, inc: 0 });
+        state.transactions.forEach(t => {
+          const y = Number((t.date || '').slice(0, 4));
+          if (!y) return;
+          if (!yearMap.has(y)) yearMap.set(y, { exp: 0, inc: 0 });
+          const entry = yearMap.get(y);
+          if (t.type === 'expense') entry.exp += t.amount;
+          else entry.inc += t.amount;
+        });
+        const yearsSorted = Array.from(yearMap.entries()).sort((a, b) => b[0] - a[0]);
+        const maxYearExp = Math.max(...yearsSorted.map(([, v]) => v.exp), 1);
+
+        el('annual-years-compare').innerHTML = yearsSorted.map(([y, v]) => {
+          const active = y === state.year;
+          const pct = Math.max(4, Math.round((v.exp / maxYearExp) * 100));
+          return `
+            <button type="button" data-select-year="${y}" class="year-compare-btn w-full text-left p-2.5 rounded-xl border transition-colors ${active ? 'bg-[var(--content)] border-[var(--primary)]' : 'bg-[var(--content)]/40 border-[var(--border)] hover:border-[var(--primary)]/50'}">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-semibold tabular-nums">${y} 年 ${active ? '· 当前' : ''}</span>
+                <span class="tabular-nums text-[var(--muted-foreground)]">支 <strong class="text-[var(--foreground)]">${formatMoney(v.exp)}</strong> · 收 <span class="text-[var(--success)]">${formatMoney(v.inc)}</span></span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-[var(--background)] overflow-hidden">
+                <div class="h-full rounded-full bg-[var(--primary)]" style="width: ${v.exp > 0 ? pct : 0}%"></div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        el('annual-years-compare').querySelectorAll('.year-compare-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.year = Number(btn.dataset.selectYear);
+            state.selectedStatCategory = null;
+            renderAll();
+          });
+        });
       }
 
       function renderStatsTab() {
@@ -950,12 +1023,18 @@
           .map(([catId, amount]) => ({ catId, amount, meta: getCategoryMeta(state.statType, catId) }))
           .sort((a, b) => b.amount - a.amount);
 
+        if (state.selectedStatCategory && !ranked.some(r => r.catId === state.selectedStatCategory)) {
+          state.selectedStatCategory = null;
+        }
+
         const donutContainer = el('donut-chart-container');
         const rankingEl = el('category-ranking');
+        const drilldownEl = el('category-drilldown');
 
         if (ranked.length === 0) {
           donutContainer.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-8">${isYear ? '本年' : '本月'}暂无${state.statType === 'expense' ? '支出' : '收入'}数据</p>`;
           rankingEl.innerHTML = '';
+          drilldownEl.classList.add('hidden');
         } else {
           const r = 56;
           const circ = 2 * Math.PI * r;
@@ -964,29 +1043,40 @@
             const ratio = item.amount / total;
             const dash = ratio * circ;
             const color = `var(${CHART_VARS[idx % CHART_VARS.length]})`;
-            const arc = `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${color}" stroke-width="20" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 80 80)" />`;
+            const isSel = state.selectedStatCategory === item.catId;
+            const hasSel = !!state.selectedStatCategory;
+            const sw = isSel ? 26 : (hasSel ? 17 : 20);
+            const op = hasSel && !isSel ? 0.3 : 1;
+            const arc = `<circle data-cat-id="${item.catId}" cx="80" cy="80" r="${r}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 80 80)" opacity="${op}" class="donut-slice cursor-pointer transition-all duration-200" />`;
             offset += dash;
             return arc;
           }).join('');
 
+          const selItem = state.selectedStatCategory ? ranked.find(x => x.catId === state.selectedStatCategory) : null;
+          const centerTitle = selItem ? `${selItem.meta.name} (${((selItem.amount / total) * 100).toFixed(1)}%)` : (state.statType === 'expense' ? '总支出' : '总收入');
+          const centerValue = selItem ? formatMoney(selItem.amount) : formatMoney(total);
+          const centerHint = selItem ? '<span class="text-xs text-[var(--link)] mt-0.5">点击重置</span>' : '';
+
           donutContainer.innerHTML = `
-            <div class="relative w-40 h-40 flex items-center justify-center">
+            <div class="relative w-44 h-44 flex items-center justify-center">
               <svg viewBox="0 0 160 160" class="w-full h-full">
                 <circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--content)" stroke-width="20" />
                 ${arcs}
               </svg>
-              <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
-                <span class="text-xs text-[var(--muted-foreground)]">${state.statType === 'expense' ? '总支出' : '总收入'}</span>
-                <span class="text-sm font-bold tabular-nums mt-0.5">${formatMoney(total)}</span>
-              </div>
+              <button id="donut-center-reset" type="button" class="absolute inset-8 rounded-full flex flex-col items-center justify-center text-center px-2 cursor-pointer">
+                <span class="text-xs text-[var(--muted-foreground)] truncate max-w-full">${centerTitle}</span>
+                <span class="text-sm font-bold tabular-nums mt-0.5">${centerValue}</span>
+                ${centerHint}
+              </button>
             </div>
           `;
 
           rankingEl.innerHTML = ranked.map((item, idx) => {
             const pct = ((item.amount / total) * 100).toFixed(1);
             const color = `var(${CHART_VARS[idx % CHART_VARS.length]})`;
+            const isSel = state.selectedStatCategory === item.catId;
             return `
-              <div class="space-y-1">
+              <button type="button" data-cat-id="${item.catId}" class="rank-cat-btn w-full text-left p-2 rounded-xl transition-colors space-y-1 ${isSel ? 'bg-[var(--content)] ring-1 ring-[var(--primary)]' : 'hover:bg-[var(--content)]/50'}">
                 <div class="flex items-center justify-between text-xs">
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color}"></span>
@@ -998,9 +1088,56 @@
                 <div class="w-full h-1.5 rounded-full bg-[var(--content)] overflow-hidden">
                   <div class="h-full rounded-full" style="width: ${pct}%; background-color: ${color}"></div>
                 </div>
-              </div>
+              </button>
             `;
           }).join('');
+
+          const toggleCat = (catId) => {
+            state.selectedStatCategory = state.selectedStatCategory === catId ? null : catId;
+            renderStatsTab();
+          };
+          donutContainer.querySelectorAll('.donut-slice').forEach(s => {
+            s.addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleCat(s.dataset.catId);
+            });
+          });
+          el('donut-center-reset').addEventListener('click', () => {
+            if (state.selectedStatCategory) {
+              state.selectedStatCategory = null;
+              renderStatsTab();
+            }
+          });
+          rankingEl.querySelectorAll('.rank-cat-btn').forEach(b => {
+            b.addEventListener('click', () => toggleCat(b.dataset.catId));
+          });
+
+          if (selItem) {
+            const catTxs = txs.filter(t => t.category === selItem.catId).sort((a, b) => b.amount - a.amount);
+            drilldownEl.classList.remove('hidden');
+            drilldownEl.innerHTML = `
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold">${selItem.meta.name}明细（共 ${catTxs.length} 笔）</span>
+                <span class="text-[var(--muted-foreground)]">按金额排序</span>
+              </div>
+              <div class="divide-y divide-[var(--border)] bg-[var(--content)]/50 border border-[var(--border)] rounded-xl">
+                ${catTxs.slice(0, 8).map(tx => `
+                  <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[var(--muted-foreground)] tabular-nums">${tx.date}</span>
+                        <span class="px-1 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">${tx.account}</span>
+                      </div>
+                      ${tx.note ? `<p class="text-[var(--foreground)] truncate mt-0.5">${escapeHtml(tx.note)}</p>` : ''}
+                    </div>
+                    <span class="font-semibold tabular-nums shrink-0">${formatMoney(tx.amount)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          } else {
+            drilldownEl.classList.add('hidden');
+          }
         }
 
         if (!isYear) {
@@ -1310,9 +1447,38 @@
 
       el('quick-budget-btn').addEventListener('click', () => switchTab('settings'));
 
+      document.querySelectorAll('.acc-filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filterAccount = btn.dataset.accFilter;
+          document.querySelectorAll('.acc-filter-pill').forEach(b => {
+            const active = b.dataset.accFilter === state.filterAccount;
+            b.classList.toggle('bg-[var(--primary)]', active);
+            b.classList.toggle('text-[var(--primary-foreground)]', active);
+            b.classList.toggle('border-[var(--primary)]', active);
+            b.classList.toggle('bg-[var(--card)]', !active);
+            b.classList.toggle('text-[var(--muted-foreground)]', !active);
+            b.classList.toggle('border-[var(--border)]', !active);
+          });
+          renderListTab();
+        });
+      });
+
+      el('annual-prev-year-btn').addEventListener('click', () => {
+        state.year -= 1;
+        state.selectedStatCategory = null;
+        renderAll();
+      });
+
+      el('annual-next-year-btn').addEventListener('click', () => {
+        state.year += 1;
+        state.selectedStatCategory = null;
+        renderAll();
+      });
+
       document.querySelectorAll('.stat-period-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.statPeriod = btn.dataset.statPeriod;
+          state.selectedStatCategory = null;
           document.querySelectorAll('.stat-period-btn').forEach(b => {
             const active = b.dataset.statPeriod === state.statPeriod;
             b.classList.toggle('bg-[var(--primary)]', active);
@@ -1326,6 +1492,7 @@
       document.querySelectorAll('.stat-type-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.statType = btn.dataset.statType;
+          state.selectedStatCategory = null;
           document.querySelectorAll('.stat-type-btn').forEach(b => {
             const active = b.dataset.statType === state.statType;
             b.classList.toggle('bg-[var(--primary)]', active);
@@ -1774,6 +1941,7 @@
             amount,
             date,
             account,
+            source: platform + '账单',
             note
           });
         }
