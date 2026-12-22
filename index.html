@@ -295,7 +295,6 @@
           <p class="text-xs text-[var(--muted-foreground)] -mt-2">点击饼图扇区或下方分类可查看占比与明细</p>
           <div id="donut-chart-container" class="flex flex-col items-center justify-center py-2"></div>
           <div id="category-ranking" class="space-y-2 pt-2 border-t border-[var(--border)]"></div>
-          <div id="category-drilldown" class="hidden space-y-2 pt-2 border-t border-[var(--border)]"></div>
         </div>
 
         <!-- Daily Trend Card (Month mode) -->
@@ -436,6 +435,11 @@
             <button type="button" data-entry-type="income" class="entry-type-btn px-3.5 py-1.5 rounded-lg font-semibold text-[var(--muted-foreground)]">收入</button>
           </div>
           <div class="flex items-center gap-2">
+            <button id="scan-btn" type="button" class="inline-flex items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold text-[var(--primary)] bg-[var(--content)]">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>
+              <span id="scan-label">图片导入</span>
+            </button>
+            <input id="scan-file" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,image/bmp" hidden>
             <button id="delete-entry-btn" type="button" class="hidden px-2.5 py-1 rounded-lg text-xs text-[var(--error)] hover:bg-[var(--error)]/10 font-medium">删除</button>
             <button id="close-sheet-btn" type="button" aria-label="关闭" class="w-7 h-7 rounded-full bg-[var(--content)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -443,6 +447,8 @@
           </div>
         </div>
 
+        <p id="scan-status" role="status" aria-live="polite" class="hidden text-xs leading-5 text-[var(--muted-foreground)]"></p>
+        <div id="entry-form-body" class="space-y-3">
         <!-- Amount Display -->
         <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl px-4 py-3 flex items-baseline justify-between gap-2">
           <span class="text-xs text-[var(--muted-foreground)] shrink-0">金额</span>
@@ -489,6 +495,7 @@
           <button type="button" data-key="0" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">0</button>
           <button type="button" data-key="." class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">.</button>
           <button id="save-entry-btn" type="button" class="h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-95 active:scale-95 transition">完成</button>
+        </div>
         </div>
       </div>
     </div>
@@ -1060,12 +1067,10 @@
 
         const donutContainer = el('donut-chart-container');
         const rankingEl = el('category-ranking');
-        const drilldownEl = el('category-drilldown');
 
         if (ranked.length === 0) {
           donutContainer.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-8">${isYear ? '本年' : '本月'}暂无${state.statType === 'expense' ? '支出' : '收入'}数据</p>`;
           rankingEl.innerHTML = '';
-          drilldownEl.classList.add('hidden');
         } else {
           const r = 56;
           const circ = 2 * Math.PI * r;
@@ -1105,11 +1110,11 @@
           let details = '';
           if (selItem) {
             const catTxs = txs.filter(t => t.category === selItem.catId).sort((a, b) => b.amount - a.amount);
-            const limit = isYear ? 6 : 8;
+            const limit = 6;
             details = `
               <div class="flex items-center justify-between text-xs">
                 <span class="font-semibold">${selItem.meta.name}明细（共 ${catTxs.length} 笔）</span>
-                <span class="text-[var(--muted-foreground)]">${isYear ? (catTxs.length > limit ? '金额最高的 6 笔' : '金额从高到低') : '按金额排序'}</span>
+                <span class="text-[var(--muted-foreground)]">${catTxs.length > limit ? '金额最高的 6 笔' : '金额从高到低'}</span>
               </div>
               <div class="divide-y divide-[var(--border)] bg-[var(--content)]/50 border border-[var(--border)] rounded-xl">
                 ${catTxs.slice(0, limit).map(tx => `
@@ -1117,9 +1122,9 @@
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5">
                         <span class="text-[var(--muted-foreground)] tabular-nums">${escapeHtml(String(tx.date))}</span>
-                        <span class="px-1 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">${escapeHtml(String((isYear && billPlatform(tx)) || tx.account || '未标注'))}</span>
+                        <span class="px-1 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">${escapeHtml(String((billPlatform(tx)) || tx.account || '未标注'))}</span>
                       </div>
-                      ${tx.note ? `<p class="text-[var(--foreground)] ${isYear ? "break-words" : "truncate"} mt-0.5">${escapeHtml(tx.note)}</p>` : ''}
+                      ${tx.note ? `<p class="text-[var(--foreground)] break-words mt-0.5">${escapeHtml(tx.note)}</p>` : ''}
                     </div>
                     <span class="font-semibold tabular-nums shrink-0">${formatMoney(tx.amount)}</span>
                   </div>
@@ -1127,16 +1132,14 @@
               </div>
             `;
           }
-          drilldownEl.classList.toggle('hidden', isYear || !selItem);
-          drilldownEl.innerHTML = isYear ? '' : details;
 
           rankingEl.innerHTML = ranked.map((item, idx) => {
             const pct = ((item.amount / total) * 100).toFixed(1);
             const color = `var(${CHART_VARS[idx % CHART_VARS.length]})`;
             const isSel = state.selectedStatCategory === item.catId;
-            const expanded = isYear && isSel;
+            const expanded = isSel;
             return `
-              <div class="${expanded ? 'annual-category-open rounded-xl bg-[var(--content)] ring-1 ring-[var(--primary)]' : ''}">
+              <div class="${expanded ? 'category-open rounded-xl bg-[var(--content)] ring-1 ring-[var(--primary)]' : ''}">
               <button type="button" aria-expanded="${isSel}" data-cat-id="${item.catId}" class="rank-cat-btn w-full text-left p-2 rounded-xl transition-colors space-y-1 ${expanded ? '' : isSel ? 'bg-[var(--content)] ring-1 ring-[var(--primary)]' : 'hover:bg-[var(--content)]/50'}">
                 <div class="flex items-center justify-between text-xs">
                   <div class="flex items-center gap-2 min-w-0">
@@ -1158,8 +1161,8 @@
           const toggleCat = (catId) => {
             state.selectedStatCategory = state.selectedStatCategory === catId ? null : catId;
             renderStatsTab();
-            if (isYear && state.selectedStatCategory) {
-              rankingEl.querySelector('.annual-category-open')?.scrollIntoView({ block: 'nearest' });
+            if (state.selectedStatCategory) {
+              rankingEl.querySelector('.category-open')?.scrollIntoView({ block: 'nearest' });
             }
           };
           donutContainer.querySelectorAll('.donut-slice').forEach(s => {
@@ -1312,7 +1315,192 @@
         el('save-entry-btn').textContent = hasOp ? '=' : '完成';
       }
 
+      // Single-transaction screenshots. Keep pixels out of storage and backups.
+      function readReceipt(text) {
+        const lines = text.normalize('NFKC').replace(/[−–—﹣]/g, '-').replace(/[。·](?=\d{2}\b)/g, '.')
+          .split(/\r?\n/).map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean);
+        const compact = lines.map(l => l.replace(/\s/g, ''));
+        const all = compact.join('\n');
+        if (/支付失败|交易失败|交易关闭|已撤销|待支付|等待付款|交易取消|未支付|已全额退款/.test(all))
+          return { error: '交易可能未完成或已退款，请核对后手动记账。' };
+        if (/₫|\b(?:USD|VND|EUR|HKD)\b|美元|越南盾|港币|欧元|[$€£]/i.test(lines.join(' ')))
+          return { error: '检测到其他币种，请先换算成人民币再记账。' };
+        const wx = /微信|零钱|财付通|WeChat/i.test(all);
+        const ali = /支付宝|花呗|余额宝|蚂蚁|Alipay/i.test(all);
+        const account = wx === ali ? '' : wx ? '微信' : '支付宝';
+        let date = '';
+        for (const line of lines) {
+          const m = line.replace(/\s*([-年/.月])\s*/g,'$1').match(/(?:^|\D)(20\d{2})[-年/.](\d{1,2})[-月/.](\d{1,2})(?:日|\D|$)/);
+          if (!m) continue;
+          const d = new Date(+m[1], +m[2]-1, +m[3]);
+          if (d.getFullYear() === +m[1] && d.getMonth()+1 === +m[2] && d.getDate() === +m[3]) {
+            date = [m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('-');
+            break;
+          }
+        }
+        const picks = [];
+        for (const [i,line] of compact.entries()) {
+          if (/优惠|减免|手续费|卡号|交易单号|订单号|流水号|可用余额|剩余|账户余额|原价|折扣|累计|尾号|积分|收支统计|本月/.test(line)) continue;
+          const label = /实付|实收|实际支付|到账金额|付款金额|收款金额|支付金额|交易金额|转账金额|合计|^金额/.test(line);
+          const signed = /[+-]/.test(line);
+          const currency = /[¥元]/.test(line);
+          const clean = (label ? line.replace(/[:：]/g,'') : line).replace(/(\d),(?=\d{3}(?:,|\.|元|$))/g,'$1');
+          const m = clean.match(/(?:^|[^\d.,:/-])([+-]?[¥]?[+-]?)(\d{1,8}(?:\.\d{1,2})?)(元?)$/);
+          if (!m || +m[2] <= 0) continue;
+          const standalone = clean === m[1]+m[2]+m[3];
+          if (!label && !currency && !m[1] && !(standalone && /\.\d{2}$/.test(clean))) continue;
+          if (!label && !currency && !standalone && !m[2].includes('.')) continue;
+          if (/\d{4}[-/.年]\d{1,2}[-/.月]|\d:\d|%/.test(clean)) continue;
+          const score = (/实付|实收|实际支付|到账金额/.test(line) ? 12 : 0) + (label ? 5 : 0)
+            + (standalone ? 3 : 0) + (currency ? 3 : 0) + (signed ? 3 : 0) + (m[2].includes('.') ? 2 : 0);
+          picks.push({amount:+m[2],sign:m[1],score,i});
+        }
+        picks.sort((a,b) => b.score-a.score);
+        const best = picks[0];
+        if (!best) return {error:'未识别到金额。请换一张清晰的单笔交易截图，或手动填写。'};
+        if (picks.some(p => p.score === best.score && (p.amount !== best.amount || p.sign !== best.sign)))
+          return {error:'识别到多笔金额，请截取一笔交易的详情再导入。'};
+        const income = /收款成功|已收款|收款金额|收到转账|转账收入|已到账|收入|收钱到账|收到红包|入账成功/.test(all);
+        const type = best.sign.includes('+') || (!best.sign.includes('-') && income) ? 'income' : 'expense';
+        const field = /^(?:商户全称|商家名称|商户名称|交易对方|收款方|付款方|对方名称|商品说明|商品名称|转账备注|商品|商户|商家|备注)[:：]?/;
+        const usable = s => s && /[\u4e00-\u9fa5a-zA-Z]/.test(s) &&
+          !/交易成功|支付成功|账单详情|交易详情|支付详情|付款成功|收款成功|交易时间|支付时间|付款时间|付款方式|支付方式|当前状态|交易类型|交易单号|订单号|支付凭证|服务通知|转账时间|\d{8}|^微信支付$|^支付宝$|^微信$|^Alipay$|^WeChatPay$|^金额$|^已支付$|^已收款$|^实付$/i.test(s);
+        const names = [];
+        compact.forEach((line,i) => {
+          if (!field.test(line)) return;
+          const v = line.replace(field,'') || compact[i+1];
+          if (usable(v) && !field.test(v)) names.push(v);
+        });
+        const near = compact.slice(0,best.i).reverse().find(s => usable(s) && !field.test(s) && !/[¥:]/.test(s));
+        const note = [...new Set([near,...names].filter(Boolean))].join(' · ').slice(0,40);
+        const primary = mapBillCategory(type, note);
+        const category = primary.startsWith('other_') ? mapBillCategory(type, all.replace(/余额宝|微信支付|支付方式/g,'')) : primary;
+        const check = [];
+        if (!date) check.push('日期');
+        if (!account) check.push('账户');
+        if (!best.sign && !income && !/付款成功|支付成功|支出|实付/.test(all)) check.push('收支方向');
+        if (picks.some(p => p.amount !== best.amount)) check.push('多个金额');
+        return {amount:best.amount,date,account,note,type,category,check};
+      }
+
+      let scanJob = null;
+      let fromImage = false;
+      let engineLoad;
+      function loadEngine() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (!engineLoad) engineLoad = new Promise((resolve,reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+          script.integrity = 'sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM';
+          script.crossOrigin = 'anonymous';
+          script.onload = () => resolve(window.Tesseract);
+          script.onerror = () => { engineLoad = null; script.remove(); reject(new Error('OCR load')); };
+          document.head.appendChild(script);
+        });
+        return engineLoad;
+      }
+
+      function finishScan(message = '') {
+        const job = scanJob;
+        scanJob = null;
+        if (job) {
+          clearTimeout(job.timer);
+          job.worker?.terminate();
+          job.canvas.width = job.canvas.height = 0;
+        }
+        el('scan-status').textContent = message;
+        el('scan-status').classList.toggle('hidden', !message);
+        el('scan-label').textContent = '图片导入';
+        el('save-entry-btn').disabled = false;
+        el('entry-form-body').inert = false;
+        document.querySelectorAll('.entry-type-btn').forEach(b => b.disabled = false);
+      }
+
+      async function scanReceipt(file) {
+        if (scanJob || state.editingId || !file) return;
+        if (!/^image\/(?:jpeg|png|webp|bmp|heic|heif)$/i.test(file.type) || file.size > 16*1024*1024)
+          return finishScan('请选择 16 MB 以内的截图，建议 PNG 或 JPG。');
+        const job = {canvas:document.createElement('canvas')};
+        scanJob = job;
+        const status = el('scan-status');
+        const fail = () => {
+          if (scanJob === job) finishScan('识别未完成，请检查网络或换用 PNG、JPG 截图。仍可手动填写。');
+        };
+        job.timer = setTimeout(fail, 90000);
+        el('scan-label').textContent = '取消识别';
+        status.classList.remove('hidden');
+        status.textContent = '正在加载本机识别组件，首次使用需要联网…';
+        el('save-entry-btn').disabled = true;
+        el('entry-form-body').inert = true;
+        document.querySelectorAll('.entry-type-btn').forEach(b => b.disabled = true);
+        try {
+          const image = new Image();
+          const url = URL.createObjectURL(file);
+          try { image.src = url; await image.decode(); } finally { URL.revokeObjectURL(url); }
+          if (scanJob !== job) return;
+          const w = image.naturalWidth, h = image.naturalHeight;
+          const scale = Math.min(2,1200/w,3000/h);
+          const c = job.canvas;
+          c.width = Math.round(w*scale); c.height = Math.round(h*scale);
+          const ctx = c.getContext('2d',{willReadFrequently:true});
+          ctx.fillStyle = 'white'; ctx.fillRect(0,0,c.width,c.height);
+          ctx.drawImage(image,0,0,c.width,c.height);
+          // Invert dark mode screenshots before OCR.
+          const pixels = ctx.getImageData(0,0,c.width,c.height);
+          let dark = 0;
+          for (let i=0;i<pixels.data.length;i+=64) if (pixels.data[i+1]<100) dark++;
+          if (dark*128>pixels.data.length) {
+            for(let i=0;i<pixels.data.length;i+=4) for(let j=i;j<i+3;j++) pixels.data[j]=255-pixels.data[j];
+            ctx.putImageData(pixels,0,0);
+          }
+          const engine = await loadEngine();
+          if (scanJob !== job) return;
+          const worker = await engine.createWorker(['chi_sim','eng'],1,{
+            errorHandler: fail,
+            logger: m => {
+              if (scanJob === job && m.status === 'recognizing text')
+                status.textContent = '正在本机识别截图 ' + Math.round(m.progress*100) + '%';
+            }
+          });
+          if (scanJob !== job) { worker.terminate(); return; }
+          job.worker = worker;
+          await worker.setParameters({tessedit_pageseg_mode:'11'});
+          const {data} = await worker.recognize(c);
+          if (scanJob !== job) return;
+          const result = readReceipt(data.text);
+          if (result.error) return finishScan(result.error);
+          state.expr = result.amount.toFixed(2);
+          state.entryType = result.type;
+          state.entryCategory = result.category;
+          el('entry-date').value = result.date || todayStr();
+          el('entry-account').value = result.account || el('entry-account').value;
+          el('entry-note').value = result.note;
+          fromImage = true;
+          updateEntryTypeUI();
+          updateAmountDisplay();
+          finishScan((result.check.length ? '请重点核对' + result.check.join('、') + '。' : '已自动填写。') + '核对后点「完成」记账。');
+        } catch { fail(); }
+      }
+
+      el('scan-btn').addEventListener('click', () => {
+        if (scanJob) finishScan('已取消识别。');
+        else el('scan-file').click();
+      });
+      el('scan-file').addEventListener('change', e => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        scanReceipt(file);
+      });
+      document.addEventListener('paste', e => {
+        if (state.editingId || el('sheet-backdrop').classList.contains('hidden') || !el('lock-screen').classList.contains('hidden')) return;
+        const file = Array.from(e.clipboardData?.files || []).find(f => f.type.startsWith('image/'));
+        if (file) { e.preventDefault(); scanReceipt(file); }
+      });
+
       function openAddSheet() {
+        fromImage = false;
+        finishScan('可选择或粘贴一张单笔交易截图，在本机识别。');
+        el('scan-btn').classList.remove('hidden');
         state.editingId = null;
         state.entryType = 'expense';
         state.entryCategory = 'food';
@@ -1324,9 +1512,13 @@
         updateEntryTypeUI();
         updateAmountDisplay();
         el('sheet-backdrop').classList.remove('hidden');
+        el('sheet-panel').scrollTop = 0;
       }
 
       function openEditSheet(id) {
+        finishScan();
+        fromImage = false;
+        el('scan-btn').classList.add('hidden');
         const tx = state.transactions.find(t => t.id === id);
         if (!tx) return;
         state.editingId = id;
@@ -1340,9 +1532,12 @@
         updateEntryTypeUI();
         updateAmountDisplay();
         el('sheet-backdrop').classList.remove('hidden');
+        el('sheet-panel').scrollTop = 0;
       }
 
       function closeSheet() {
+        finishScan();
+        fromImage = false;
         el('sheet-backdrop').classList.add('hidden');
       }
 
@@ -1377,6 +1572,7 @@
       }
 
       function saveEntry() {
+        if (scanJob) return;
         if (/[0-9][+\-][0-9]/.test(state.expr)) {
           const val = evaluateExpr(state.expr);
           state.expr = String(Math.max(0, val));
@@ -1391,6 +1587,9 @@
         const date = el('entry-date').value || todayStr();
         const account = el('entry-account').value || '微信';
         const note = el('entry-note').value.trim();
+        if (fromImage && state.transactions.some(t => t.date === date && t.amount === amount &&
+            t.type === state.entryType && (t.account === account || billPlatform(t) === account)) &&
+            !confirm('同一天、同一账户已有相同金额和收支方向的记录。仍要再记一笔吗？')) return;
 
         if (state.editingId) {
           const idx = state.transactions.findIndex(t => t.id === state.editingId);
@@ -2139,6 +2338,7 @@
       // ---- Privacy & Security Lock Handlers ----
       function lockAppNow() {
         if (!hasLockEnabled()) return;
+        closeSheet();
         lockCryptoKey = null;
         state.transactions = [];
         el('unlock-pwd-input').value = '';
