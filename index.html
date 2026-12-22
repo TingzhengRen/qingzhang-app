@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>轻账 · 移动端记账</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(100%); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-sheet-up {
+      animation: sheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+    #sheet-backdrop:not(.hidden),
+    #import-sheet-backdrop:not(.hidden) {
+      display: flex;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col bg-[var(--background)] relative border-x border-[var(--border)]">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-[var(--background)]/95 backdrop-blur border-b border-[var(--border)] px-4 pt-3 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-semibold tracking-tight truncate">轻账</h1>
+            <p class="text-xs text-[var(--muted-foreground)] truncate">随手记一笔</p>
+          </div>
+        </div>
+
+        <!-- Month Picker -->
+        <div class="flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] rounded-full px-1.5 py-1 shrink-0">
+          <button id="prev-month-btn" type="button" aria-label="上个月" class="w-6 h-6 rounded-full flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)] transition-colors">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <span id="current-month-label" class="text-xs font-medium px-1.5 tabular-nums">2026年12月</span>
+          <button id="next-month-btn" type="button" aria-label="下个月" class="w-6 h-6 rounded-full flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)] transition-colors">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-4 pt-3 pb-24 space-y-4 overflow-y-auto">
+      <!-- TAB 1: 明细 -->
+      <section id="view-list" class="space-y-3">
+        <!-- Monthly Overview Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs text-[var(--muted-foreground)]">本月支出</p>
+              <p id="summary-expense" class="text-2xl font-bold tabular-nums tracking-tight mt-0.5">¥0.00</p>
+            </div>
+            <div class="text-right">
+              <p class="text-xs text-[var(--muted-foreground)]">本月结余</p>
+              <p id="summary-balance" class="text-sm font-semibold tabular-nums mt-1">¥0.00</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--border)] text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[var(--muted-foreground)]">本月收入</span>
+              <span id="summary-income" class="font-medium tabular-nums text-[var(--success)]">¥0.00</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[var(--muted-foreground)]">剩余预算</span>
+              <span id="summary-budget-left" class="font-medium tabular-nums">¥0.00</span>
+            </div>
+          </div>
+
+          <!-- Budget Progress Bar -->
+          <div class="space-y-1.5">
+            <div class="w-full h-1.5 rounded-full bg-[var(--content)] overflow-hidden">
+              <div id="budget-progress-bar" class="h-full rounded-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+              <span id="budget-percent-text">已用 0%</span>
+              <button id="quick-budget-btn" type="button" class="text-[var(--link)] hover:underline">调整预算</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Filter & Search Row -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1 text-xs">
+            <button type="button" data-filter="all" class="filter-pill px-2.5 py-1 rounded-lg font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]">全部</button>
+            <button type="button" data-filter="expense" class="filter-pill px-2.5 py-1 rounded-lg font-medium transition-colors text-[var(--muted-foreground)]">支出</button>
+            <button type="button" data-filter="income" class="filter-pill px-2.5 py-1 rounded-lg font-medium transition-colors text-[var(--muted-foreground)]">收入</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="open-import-from-list-btn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>导入账单</span>
+            </button>
+            <button id="toggle-search-btn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span>搜索</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Search Bar -->
+        <div id="search-bar-wrap" class="hidden">
+          <div class="relative">
+            <input id="search-input" type="text" placeholder="搜索备注、分类或账户..." class="w-full bg-[var(--card)] border border-[var(--border)] rounded-xl pl-3 pr-8 py-2 text-xs text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+            <button id="clear-search-btn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Grouped Daily Transaction List -->
+        <div id="transaction-groups" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB 2: 统计 -->
+      <section id="view-stats" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1 text-xs">
+            <button type="button" data-stat-type="expense" class="stat-type-btn px-3 py-1 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">支出分析</button>
+            <button type="button" data-stat-type="income" class="stat-type-btn px-3 py-1 rounded-lg font-medium text-[var(--muted-foreground)]">收入分析</button>
+          </div>
+          <span id="stats-count-label" class="text-xs text-[var(--muted-foreground)] tabular-nums">共 0 笔</span>
+        </div>
+
+        <!-- Donut Chart Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">分类占比</h2>
+            <span id="stats-total-label" class="text-xs font-medium tabular-nums text-[var(--muted-foreground)]">合计 ¥0.00</span>
+          </div>
+          <div id="donut-chart-container" class="flex flex-col items-center justify-center py-2"></div>
+          <div id="category-ranking" class="space-y-2.5 pt-2 border-t border-[var(--border)]"></div>
+        </div>
+
+        <!-- Daily Trend Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">每日趋势</h2>
+            <span id="stats-avg-label" class="text-xs text-[var(--muted-foreground)] tabular-nums">日均 ¥0.00</span>
+          </div>
+          <div id="trend-chart-container" class="w-full overflow-x-auto no-scrollbar"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 我的 / 预算与数据 -->
+      <section id="view-settings" class="hidden space-y-4">
+        <!-- Budget Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold">月度预算设置</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">控制每月总支出，合理规划消费</p>
+            </div>
+            <span id="settings-budget-display" class="text-sm font-bold tabular-nums">¥3,000</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="budget-input" type="number" min="0" step="100" placeholder="输入月度预算金额" class="flex-1 min-w-0 bg-[var(--content)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs tabular-nums text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            <button id="save-budget-btn" type="button" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium shrink-0 hover:opacity-90">保存</button>
+          </div>
+        </div>
+
+        <!-- Account Summary -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-semibold">账户概览（本月净收支）</h2>
+          <div id="account-breakdown" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- WeChat & Alipay Bill Import Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">微信 / 支付宝账单导入</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">支持官方 CSV 账单自动识别、智能分类与去重</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <button id="open-import-wechat-btn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition-opacity">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              导入微信账单
+            </button>
+            <button id="open-import-alipay-btn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--primary)] transition-colors">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              导入支付宝账单
+            </button>
+          </div>
+        </div>
+
+        <!-- Data Management -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-semibold">数据管理</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">所有账单自动保存在本地浏览器中，可随时导出备份。</p>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <button id="export-csv-btn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--primary)] transition-colors">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              导出 CSV
+            </button>
+            <button id="export-json-btn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--primary)] transition-colors">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              导出 JSON
+            </button>
+            <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--primary)] transition-colors cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              导入 JSON
+              <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="reset-demo-btn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--warning)] transition-colors">
+              恢复示例数据
+            </button>
+          </div>
+          <button id="clear-all-btn" type="button" class="w-full py-2.5 rounded-xl border border-[var(--error)]/40 text-[var(--error)] text-xs font-medium hover:bg-[var(--error)]/10 transition-colors">
+            清空全部账单
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="sticky bottom-0 w-full z-30 bg-[var(--card)]/95 backdrop-blur border-t border-[var(--border)] px-5 py-2 flex items-center justify-between">
+      <button type="button" data-tab="list" class="nav-tab cursor-pointer select-none flex flex-col items-center gap-0.5 py-1 px-3 text-[var(--primary)]">
+        <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span class="text-xs font-medium pointer-events-none">明细</span>
+      </button>
+
+      <button id="open-add-btn" type="button" class="cursor-pointer select-none flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-md hover:opacity-95 active:scale-95 transition-transform">
+        <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span class="text-xs font-semibold pointer-events-none">记一笔</span>
+      </button>
+
+      <button type="button" data-tab="stats" class="nav-tab cursor-pointer select-none flex flex-col items-center gap-0.5 py-1 px-3 text-[var(--muted-foreground)]">
+        <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+        <span class="text-xs font-medium pointer-events-none">统计</span>
+      </button>
+
+      <button type="button" data-tab="settings" class="nav-tab cursor-pointer select-none flex flex-col items-center gap-0.5 py-1 px-3 text-[var(--muted-foreground)]">
+        <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="text-xs font-medium pointer-events-none">我的</span>
+      </button>
+    </nav>
+
+    <!-- Bottom Sheet: Add / Edit Transaction -->
+    <div id="sheet-backdrop" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] items-end justify-center animate-fade-in">
+      <div id="sheet-panel" class="w-full max-w-md bg-[var(--card)] border-t border-x border-[var(--border)] rounded-t-3xl p-4 pb-5 space-y-3 animate-sheet-up max-h-[92vh] overflow-y-auto">
+        <!-- Sheet Header -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1 bg-[var(--content)] rounded-xl p-1 text-xs">
+            <button type="button" data-entry-type="expense" class="entry-type-btn px-3.5 py-1.5 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">支出</button>
+            <button type="button" data-entry-type="income" class="entry-type-btn px-3.5 py-1.5 rounded-lg font-semibold text-[var(--muted-foreground)]">收入</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="delete-entry-btn" type="button" class="hidden px-2.5 py-1 rounded-lg text-xs text-[var(--error)] hover:bg-[var(--error)]/10 font-medium">删除</button>
+            <button id="close-sheet-btn" type="button" aria-label="关闭" class="w-7 h-7 rounded-full bg-[var(--content)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Amount Display -->
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl px-4 py-3 flex items-baseline justify-between gap-2">
+          <span class="text-xs text-[var(--muted-foreground)] shrink-0">金额</span>
+          <div class="text-right min-w-0">
+            <span id="amount-display" class="text-2xl font-bold tabular-nums tracking-tight break-all">0</span>
+          </div>
+        </div>
+
+        <!-- Category Grid -->
+        <div id="category-grid" class="grid grid-cols-5 gap-2"></div>
+
+        <!-- Meta Row: Date, Account, Note -->
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <input id="entry-date" type="date" class="bg-[var(--content)] border border-[var(--border)] rounded-xl px-2.5 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          <select id="entry-account" class="bg-[var(--content)] border border-[var(--border)] rounded-xl px-2.5 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+            <option value="微信">微信</option>
+            <option value="支付宝">支付宝</option>
+            <option value="银行卡">银行卡</option>
+            <option value="现金">现金</option>
+          </select>
+        </div>
+        <input id="entry-note" type="text" maxlength="40" placeholder="写点备注（如：瑞幸咖啡、地铁通勤）" class="w-full bg-[var(--content)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+
+        <!-- Built-in Calculator Keypad -->
+        <div class="grid grid-cols-4 gap-1.5 pt-1 text-sm font-semibold tabular-nums select-none">
+          <button type="button" data-key="7" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">7</button>
+          <button type="button" data-key="8" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">8</button>
+          <button type="button" data-key="9" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">9</button>
+          <button type="button" data-key="back" aria-label="退格" class="calc-key h-11 rounded-xl bg-[var(--content)] flex items-center justify-center hover:opacity-85 active:scale-95 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+          </button>
+
+          <button type="button" data-key="4" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">4</button>
+          <button type="button" data-key="5" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">5</button>
+          <button type="button" data-key="6" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">6</button>
+          <button type="button" data-key="+" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">+</button>
+
+          <button type="button" data-key="1" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">1</button>
+          <button type="button" data-key="2" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">2</button>
+          <button type="button" data-key="3" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">3</button>
+          <button type="button" data-key="-" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">-</button>
+
+          <button type="button" data-key="C" class="calc-key h-11 rounded-xl bg-[var(--content)] text-xs text-[var(--muted-foreground)] hover:opacity-85 active:scale-95 transition">清零</button>
+          <button type="button" data-key="0" class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">0</button>
+          <button type="button" data-key="." class="calc-key h-11 rounded-xl bg-[var(--content)] hover:opacity-85 active:scale-95 transition">.</button>
+          <button id="save-entry-btn" type="button" class="h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-95 active:scale-95 transition">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet: WeChat & Alipay Bill Import -->
+    <div id="import-sheet-backdrop" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] items-end justify-center animate-fade-in">
+      <div class="w-full max-w-md bg-[var(--card)] border-t border-x border-[var(--border)] rounded-t-3xl p-4 pb-6 space-y-3.5 animate-sheet-up max-h-[92vh] overflow-y-auto">
+        <!-- Header -->
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">导入微信 / 支付宝账单</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">本地解析 CSV，自动映射分类并过滤重复项</p>
+          </div>
+          <button id="close-import-sheet-btn" type="button" aria-label="关闭" class="w-7 h-7 rounded-full bg-[var(--content)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Platform Guide Switcher -->
+        <div class="flex items-center gap-1 bg-[var(--content)] rounded-xl p-1 text-xs">
+          <button type="button" data-bill-source="wechat" class="bill-source-tab flex-1 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">微信账单</button>
+          <button type="button" data-bill-source="alipay" class="bill-source-tab flex-1 py-1.5 rounded-lg font-medium text-[var(--muted-foreground)]">支付宝账单</button>
+        </div>
+
+        <!-- How to Get Bill Guide (Collapsible) -->
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3 space-y-2">
+          <button id="toggle-bill-guide-btn" type="button" class="w-full flex items-center justify-between text-xs font-medium">
+            <span id="bill-guide-title">如何获取微信支付账单 CSV？</span>
+            <svg id="bill-guide-chevron" class="w-4 h-4 text-[var(--muted-foreground)] transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="bill-guide-body" class="text-xs text-[var(--muted-foreground)] space-y-1 leading-relaxed pt-1 border-t border-[var(--border)]"></div>
+        </div>
+
+        <!-- Upload File or Paste / Demo -->
+        <div class="space-y-2">
+          <label id="bill-dropzone" class="flex flex-col items-center justify-center gap-1.5 py-5 px-4 rounded-2xl border-2 border-dashed border-[var(--border)] bg-[var(--content)]/60 hover:border-[var(--primary)] transition-colors cursor-pointer text-center">
+            <svg class="w-6 h-6 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span class="text-xs font-medium text-[var(--foreground)]">点击选择微信或支付宝账单 CSV 文件</span>
+            <span class="text-xs text-[var(--muted-foreground)]">自动兼容 UTF-8 与支付宝 GBK 编码</span>
+            <input id="bill-file-input" type="file" accept=".csv,.txt,text/csv" class="hidden" />
+          </label>
+
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <button id="toggle-paste-bill-btn" type="button" class="text-[var(--link)] hover:underline">粘贴 CSV 文本内容</button>
+            <button id="load-sample-bill-btn" type="button" class="text-[var(--link)] hover:underline">加载示例账单体验</button>
+          </div>
+
+          <div id="paste-bill-wrap" class="hidden space-y-2">
+            <textarea id="paste-bill-textarea" rows="4" placeholder="粘贴微信或支付宝导出的 CSV 文本..." class="w-full bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5 text-xs text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]"></textarea>
+            <button id="parse-pasted-bill-btn" type="button" class="w-full py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">解析粘贴内容</button>
+          </div>
+        </div>
+
+        <!-- Import Options -->
+        <div class="flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] px-1">
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="opt-skip-neutral" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>跳过「不计收支 / 退款」</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="opt-dedupe" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>自动去重</span>
+          </label>
+        </div>
+
+        <!-- Preview Area -->
+        <div id="bill-preview-section" class="hidden space-y-2.5 pt-2 border-t border-[var(--border)]">
+          <div class="flex items-center justify-between text-xs">
+            <span id="bill-preview-summary" class="font-medium text-[var(--foreground)]"></span>
+            <span id="bill-preview-platform" class="px-2 py-0.5 rounded-full bg-[var(--content)] text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="bill-preview-list" class="max-h-48 overflow-y-auto divide-y divide-[var(--border)] bg-[var(--content)]/50 border border-[var(--border)] rounded-xl"></div>
+          <button id="confirm-bill-import-btn" type="button" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-95 active:scale-[0.99] transition">确认导入</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-medium shadow-lg pointer-events-none"></div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'qingzhang_v1_data';
+      const CHART_VARS = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5', '--chart-6'];
+
+      const CATEGORIES = {
+        expense: [
+          { id: 'food', name: '餐饮', icon: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>' },
+          { id: 'transport', name: '交通', icon: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>' },
+          { id: 'shopping', name: '购物', icon: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>' },
+          { id: 'home', name: '居家', icon: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' },
+          { id: 'fun', name: '娱乐', icon: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4"/><path d="M8 10v4"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/>' },
+          { id: 'health', name: '医疗', icon: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>' },
+          { id: 'study', name: '学习', icon: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>' },
+          { id: 'telecom', name: '通讯', icon: '<rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>' },
+          { id: 'gift', name: '人情', icon: '<polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>' },
+          { id: 'other_exp', name: '其他', icon: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>' }
+        ],
+        income: [
+          { id: 'salary', name: '工资', icon: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>' },
+          { id: 'bonus', name: '奖金', icon: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>' },
+          { id: 'invest', name: '理财', icon: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>' },
+          { id: 'parttime', name: '兼职', icon: '<rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>' },
+          { id: 'refund', name: '报销', icon: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>' },
+          { id: 'other_inc', name: '其他', icon: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>' }
+        ]
+      };
+
+      const ACCOUNTS = ['微信', '支付宝', '银行卡', '现金'];
+
+      function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function shiftDate(baseStr, deltaDays) {
+        const [y, m, d] = baseStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + deltaDays);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      function createDemoData() {
+        const today = todayStr();
+        const ym = today.slice(0, 7);
+        return {
+          budget: 3500,
+          transactions: [
+            { id: 't1', type: 'expense', category: 'food', amount: 32.5, date: today, account: '微信', note: '午餐轻食沙拉' },
+            { id: 't2', type: 'expense', category: 'transport', amount: 6.0, date: today, account: '支付宝', note: '早高峰地铁' },
+            { id: 't3', type: 'expense', category: 'food', amount: 18.0, date: shiftDate(today, -1), account: '微信', note: '瑞幸美式咖啡' },
+            { id: 't4', type: 'expense', category: 'shopping', amount: 199.0, date: shiftDate(today, -1), account: '支付宝', note: '日用品补货' },
+            { id: 't5', type: 'expense', category: 'fun', amount: 68.0, date: shiftDate(today, -2), account: '微信', note: '周末电影票' },
+            { id: 't6', type: 'expense', category: 'home', amount: 240.0, date: shiftDate(today, -4), account: '银行卡', note: '水电燃气费' },
+            { id: 't7', type: 'income', category: 'salary', amount: 12500.0, date: `${ym}-10`, account: '银行卡', note: '12月工资' },
+            { id: 't8', type: 'income', category: 'invest', amount: 186.4, date: `${ym}-08`, account: '支付宝', note: '基金分红' },
+            { id: 't9', type: 'expense', category: 'food', amount: 128.0, date: `${ym}-06`, account: '微信', note: '朋友聚餐火锅' },
+            { id: 't10', type: 'expense', category: 'study', amount: 59.0, date: `${ym}-03`, account: '支付宝', note: '电子书会员' }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.transactions)) {
+              return { budget: Number(parsed.budget) || 3500, transactions: parsed.transactions };
+            }
+          }
+        } catch (e) {}
+        const demo = createDemoData();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
+        return demo;
+      }
+
+      function saveData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ budget: state.budget, transactions: state.transactions }));
+      }
+
+      const now = new Date();
+      const state = {
+        ...loadState(),
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+        activeTab: 'list',
+        filterType: 'all',
+        searchQuery: '',
+        statType: 'expense',
+        editingId: null,
+        entryType: 'expense',
+        entryCategory: 'food',
+        expr: '0'
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      function formatMoney(num) {
+        return '¥' + Number(num || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function getCategoryMeta(type, id) {
+        const list = CATEGORIES[type] || [];
+        return list.find(c => c.id === id) || list[list.length - 1];
+      }
+
+      function getMonthPrefix() {
+        return `${state.year}-${String(state.month).padStart(2, '0')}`;
+      }
+
+      function getMonthTransactions() {
+        const prefix = getMonthPrefix();
+        return state.transactions
+          .filter(t => t.date.startsWith(prefix))
+          .sort((a, b) => (b.date !== a.date ? b.date.localeCompare(a.date) : b.id.localeCompare(a.id)));
+      }
+
+      function showToast(msg) {
+        const toast = el('toast');
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.add('hidden'), 1800);
+      }
+
+      function formatDateHeading(dateStr) {
+        const today = todayStr();
+        const yesterday = shiftDate(today, -1);
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        const wk = weekDays[new Date(y, m - 1, d).getDay()];
+        if (dateStr === today) return `今天 · ${m}月${d}日 ${wk}`;
+        if (dateStr === yesterday) return `昨天 · ${m}月${d}日 ${wk}`;
+        return `${m}月${d}日 ${wk}`;
+      }
+
+      function renderHeader() {
+        el('current-month-label').textContent = `${state.year}年${state.month}月`;
+      }
+
+      function renderListTab() {
+        const monthTxs = getMonthTransactions();
+        const totalExpense = monthTxs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+        const totalIncome = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+        const balance = totalIncome - totalExpense;
+        const budgetLeft = state.budget - totalExpense;
+        const pct = state.budget > 0 ? Math.min(100, Math.round((totalExpense / state.budget) * 100)) : 0;
+
+        el('summary-expense').textContent = formatMoney(totalExpense);
+        el('summary-income').textContent = formatMoney(totalIncome);
+        el('summary-balance').textContent = (balance >= 0 ? '' : '-') + formatMoney(Math.abs(balance));
+        el('summary-budget-left').textContent = (budgetLeft >= 0 ? '' : '超支 ') + formatMoney(Math.abs(budgetLeft));
+        el('summary-budget-left').className = `font-medium tabular-nums ${budgetLeft < 0 ? 'text-[var(--error)]' : 'text-[var(--foreground)]'}`;
+
+        const bar = el('budget-progress-bar');
+        bar.style.width = `${pct}%`;
+        bar.style.backgroundColor = pct >= 100 ? 'var(--error)' : pct >= 80 ? 'var(--warning)' : 'var(--primary)';
+        el('budget-percent-text').textContent = state.budget > 0 ? `预算 ¥${state.budget.toLocaleString('zh-CN')} · 已用 ${pct}%` : '未设置月度预算';
+
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = monthTxs.filter(t => {
+          if (state.filterType !== 'all' && t.type !== state.filterType) return false;
+          if (!q) return true;
+          const cat = getCategoryMeta(t.type, t.category);
+          return (t.note || '').toLowerCase().includes(q) || cat.name.includes(q) || (t.account || '').toLowerCase().includes(q);
+        });
+
+        const container = el('transaction-groups');
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl py-10 px-4 text-center space-y-2">
+              <p class="text-sm font-medium">本月暂无符合条件的账单</p>
+              <p class="text-xs text-[var(--muted-foreground)]">点击下方「记一笔」快速记录今日收支</p>
+            </div>
+          `;
+          return;
+        }
+
+        const groups = new Map();
+        filtered.forEach(tx => {
+          if (!groups.has(tx.date)) groups.set(tx.date, []);
+          groups.get(tx.date).push(tx);
+        });
+
+        let html = '';
+        for (const [dateStr, items] of groups.entries()) {
+          const dayExp = items.filter(i => i.type === 'expense').reduce((s, i) => s + i.amount, 0);
+          const dayInc = items.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
+          const subParts = [];
+          if (dayExp > 0) subParts.push(`支 ${formatMoney(dayExp)}`);
+          if (dayInc > 0) subParts.push(`收 ${formatMoney(dayInc)}`);
+
+          html += `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+              <div class="flex items-center justify-between px-3.5 py-2 bg-[var(--content)]/60 border-b border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+                <span>${formatDateHeading(dateStr)}</span>
+                <span class="tabular-nums">${subParts.join(' · ')}</span>
+              </div>
+              <div class="divide-y divide-[var(--border)]">
+                ${items.map(item => {
+                  const cat = getCategoryMeta(item.type, item.category);
+                  const sign = item.type === 'expense' ? '-' : '+';
+                  const amtColor = item.type === 'income' ? 'text-[var(--success)]' : 'text-[var(--foreground)]';
+                  return `
+                    <button type="button" data-edit-id="${item.id}" class="tx-row w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left hover:bg-[var(--content)]/50 transition-colors">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-[var(--content)] border border-[var(--border)] flex items-center justify-center shrink-0 text-[var(--foreground)]">
+                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${cat.icon}</svg>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-sm font-medium truncate">${cat.name}</span>
+                            <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)] shrink-0">${item.account}</span>
+                          </div>
+                          ${item.note ? `<p class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${escapeHtml(item.note)}</p>` : ''}
+                        </div>
+                      </div>
+                      <span class="text-sm font-semibold tabular-nums shrink-0 ${amtColor}">${sign}${formatMoney(item.amount)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+        container.innerHTML = html;
+        container.querySelectorAll('.tx-row').forEach(btn => {
+          btn.addEventListener('click', () => openEditSheet(btn.dataset.editId));
+        });
+      }
+
+      function renderStatsTab() {
+        const monthTxs = getMonthTransactions().filter(t => t.type === state.statType);
+        const total = monthTxs.reduce((s, t) => s + t.amount, 0);
+        el('stats-count-label').textContent = `共 ${monthTxs.length} 笔`;
+        el('stats-total-label').textContent = `合计 ${formatMoney(total)}`;
+
+        const byCat = new Map();
+        monthTxs.forEach(t => byCat.set(t.category, (byCat.get(t.category) || 0) + t.amount));
+        const ranked = Array.from(byCat.entries())
+          .map(([catId, amount]) => ({ catId, amount, meta: getCategoryMeta(state.statType, catId) }))
+          .sort((a, b) => b.amount - a.amount);
+
+        const donutContainer = el('donut-chart-container');
+        const rankingEl = el('category-ranking');
+
+        if (ranked.length === 0) {
+          donutContainer.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-8">本月暂无${state.statType === 'expense' ? '支出' : '收入'}数据</p>`;
+          rankingEl.innerHTML = '';
+        } else {
+          const r = 56;
+          const circ = 2 * Math.PI * r;
+          let offset = 0;
+          const arcs = ranked.map((item, idx) => {
+            const ratio = item.amount / total;
+            const dash = ratio * circ;
+            const color = `var(${CHART_VARS[idx % CHART_VARS.length]})`;
+            const arc = `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${color}" stroke-width="20" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 80 80)" />`;
+            offset += dash;
+            return arc;
+          }).join('');
+
+          donutContainer.innerHTML = `
+            <div class="relative w-40 h-40 flex items-center justify-center">
+              <svg viewBox="0 0 160 160" class="w-full h-full">
+                <circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--content)" stroke-width="20" />
+                ${arcs}
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
+                <span class="text-xs text-[var(--muted-foreground)]">${state.statType === 'expense' ? '总支出' : '总收入'}</span>
+                <span class="text-sm font-bold tabular-nums mt-0.5">${formatMoney(total)}</span>
+              </div>
+            </div>
+          `;
+
+          rankingEl.innerHTML = ranked.map((item, idx) => {
+            const pct = ((item.amount / total) * 100).toFixed(1);
+            const color = `var(${CHART_VARS[idx % CHART_VARS.length]})`;
+            return `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color}"></span>
+                    <span class="font-medium truncate">${item.meta.name}</span>
+                    <span class="text-[var(--muted-foreground)] tabular-nums">${pct}%</span>
+                  </div>
+                  <span class="font-semibold tabular-nums">${formatMoney(item.amount)}</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-[var(--content)] overflow-hidden">
+                  <div class="h-full rounded-full" style="width: ${pct}%; background-color: ${color}"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Daily Trend SVG
+        const daysInMonth = new Date(state.year, state.month, 0).getDate();
+        const daily = Array(daysInMonth).fill(0);
+        monthTxs.forEach(t => {
+          const day = Number(t.date.split('-')[2]);
+          if (day >= 1 && day <= daysInMonth) daily[day - 1] += t.amount;
+        });
+        const maxDay = Math.max(...daily, 1);
+        const activeDays = daily.filter(v => v > 0).length || 1;
+        el('stats-avg-label').textContent = `日均 ${formatMoney(total / activeDays)}`;
+
+        const barW = 10;
+        const gap = 4;
+        const svgW = daysInMonth * (barW + gap);
+        const svgH = 96;
+        const bars = daily.map((val, i) => {
+          const h = val > 0 ? Math.max(4, Math.round((val / maxDay) * 64)) : 2;
+          const x = i * (barW + gap);
+          const y = 72 - h;
+          const fill = val > 0 ? 'var(--primary)' : 'var(--content)';
+          const label = (i + 1 === 1 || (i + 1) % 5 === 0 || i + 1 === daysInMonth)
+            ? `<text x="${x + barW / 2}" y="90" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${i + 1}</text>`
+            : '';
+          return `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="3" fill="${fill}"><title>${state.month}月${i + 1}日: ${formatMoney(val)}</title></rect>${label}`;
+        }).join('');
+
+        el('trend-chart-container').innerHTML = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="block">${bars}</svg>`;
+      }
+
+      function renderSettingsTab() {
+        el('settings-budget-display').textContent = `¥${state.budget.toLocaleString('zh-CN')}`;
+        el('budget-input').value = state.budget;
+
+        const monthTxs = getMonthTransactions();
+        const accHtml = ACCOUNTS.map(acc => {
+          const inc = monthTxs.filter(t => t.account === acc && t.type === 'income').reduce((s, t) => s + t.amount, 0);
+          const exp = monthTxs.filter(t => t.account === acc && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+          const net = inc - exp;
+          return `
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3 space-y-1">
+              <div class="text-xs text-[var(--muted-foreground)]">${acc}</div>
+              <div class="text-sm font-semibold tabular-nums ${net >= 0 ? 'text-[var(--foreground)]' : 'text-[var(--error)]'}">${net >= 0 ? '+' : '-'}${formatMoney(Math.abs(net))}</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular-nums">支 ${formatMoney(exp)}</div>
+            </div>
+          `;
+        }).join('');
+        el('account-breakdown').innerHTML = accHtml;
+      }
+
+      function renderAll() {
+        renderHeader();
+        if (state.activeTab === 'list') renderListTab();
+        if (state.activeTab === 'stats') renderStatsTab();
+        if (state.activeTab === 'settings') renderSettingsTab();
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        ['list', 'stats', 'settings'].forEach(t => {
+          el(`view-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.classList.toggle('text-[var(--primary)]', active);
+          btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+        });
+        renderAll();
+      }
+
+      function renderCategoryGrid() {
+        const list = CATEGORIES[state.entryType];
+        el('category-grid').innerHTML = list.map(cat => {
+          const selected = cat.id === state.entryCategory;
+          return `
+            <button type="button" data-cat-id="${cat.id}" class="cat-item flex flex-col items-center justify-center gap-1 py-2 rounded-xl border text-xs transition-colors ${selected ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]/50'}">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${cat.icon}</svg>
+              <span class="truncate max-w-full px-1">${cat.name}</span>
+            </button>
+          `;
+        }).join('');
+
+        el('category-grid').querySelectorAll('.cat-item').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.entryCategory = btn.dataset.catId;
+            renderCategoryGrid();
+          });
+        });
+      }
+
+      function updateEntryTypeUI() {
+        document.querySelectorAll('.entry-type-btn').forEach(btn => {
+          const active = btn.dataset.entryType === state.entryType;
+          btn.classList.toggle('bg-[var(--primary)]', active);
+          btn.classList.toggle('text-[var(--primary-foreground)]', active);
+          btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+        });
+        const list = CATEGORIES[state.entryType];
+        if (!list.some(c => c.id === state.entryCategory)) {
+          state.entryCategory = list[0].id;
+        }
+        renderCategoryGrid();
+      }
+
+      function evaluateExpr(expr) {
+        const clean = expr.replace(/[^0-9+\-.]/g, '');
+        const tokens = clean.match(/[+\-]?[0-9]*\.?[0-9]+/g);
+        if (!tokens) return 0;
+        const sum = tokens.reduce((acc, tok) => acc + parseFloat(tok), 0);
+        return Math.round(sum * 100) / 100;
+      }
+
+      function updateAmountDisplay() {
+        el('amount-display').textContent = state.expr || '0';
+        const hasOp = /[0-9][+\-][0-9]/.test(state.expr);
+        el('save-entry-btn').textContent = hasOp ? '=' : '完成';
+      }
+
+      function openAddSheet() {
+        state.editingId = null;
+        state.entryType = 'expense';
+        state.entryCategory = 'food';
+        state.expr = '0';
+        el('entry-date').value = todayStr();
+        el('entry-account').value = '微信';
+        el('entry-note').value = '';
+        el('delete-entry-btn').classList.add('hidden');
+        updateEntryTypeUI();
+        updateAmountDisplay();
+        el('sheet-backdrop').classList.remove('hidden');
+      }
+
+      function openEditSheet(id) {
+        const tx = state.transactions.find(t => t.id === id);
+        if (!tx) return;
+        state.editingId = id;
+        state.entryType = tx.type;
+        state.entryCategory = tx.category;
+        state.expr = String(tx.amount);
+        el('entry-date').value = tx.date;
+        el('entry-account').value = tx.account || '微信';
+        el('entry-note').value = tx.note || '';
+        el('delete-entry-btn').classList.remove('hidden');
+        updateEntryTypeUI();
+        updateAmountDisplay();
+        el('sheet-backdrop').classList.remove('hidden');
+      }
+
+      function closeSheet() {
+        el('sheet-backdrop').classList.add('hidden');
+      }
+
+      function handleKey(key) {
+        let s = state.expr;
+        if (key === 'C') {
+          state.expr = '0';
+        } else if (key === 'back') {
+          s = s.length > 1 ? s.slice(0, -1) : '0';
+          state.expr = s;
+        } else if (key === '+' || key === '-') {
+          if (/[+\-]$/.test(s)) {
+            state.expr = s.slice(0, -1) + key;
+          } else {
+            state.expr = s + key;
+          }
+        } else if (key === '.') {
+          const lastNum = s.split(/[+\-]/).pop();
+          if (!lastNum.includes('.')) {
+            state.expr = s + '.';
+          }
+        } else {
+          if (s === '0') {
+            state.expr = key;
+          } else {
+            const lastNum = s.split(/[+\-]/).pop();
+            if (lastNum.includes('.') && lastNum.split('.')[1].length >= 2) return;
+            state.expr = s + key;
+          }
+        }
+        updateAmountDisplay();
+      }
+
+      function saveEntry() {
+        if (/[0-9][+\-][0-9]/.test(state.expr)) {
+          const val = evaluateExpr(state.expr);
+          state.expr = String(Math.max(0, val));
+          updateAmountDisplay();
+          return;
+        }
+        const amount = evaluateExpr(state.expr);
+        if (!(amount > 0)) {
+          showToast('请输入大于 0 的金额');
+          return;
+        }
+        const date = el('entry-date').value || todayStr();
+        const account = el('entry-account').value || '微信';
+        const note = el('entry-note').value.trim();
+
+        if (state.editingId) {
+          const idx = state.transactions.findIndex(t => t.id === state.editingId);
+          if (idx !== -1) {
+            state.transactions[idx] = {
+              ...state.transactions[idx],
+              type: state.entryType,
+              category: state.entryCategory,
+              amount,
+              date,
+              account,
+              note
+            };
+          }
+          showToast('已更新账单');
+        } else {
+          state.transactions.push({
+            id: 't_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            type: state.entryType,
+            category: state.entryCategory,
+            amount,
+            date,
+            account,
+            note
+          });
+          showToast('记账成功');
+        }
+
+        const [y, m] = date.split('-').map(Number);
+        if (y && m) {
+          state.year = y;
+          state.month = m;
+        }
+        saveData();
+        closeSheet();
+        renderAll();
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+
+      // Wire events
+      el('prev-month-btn').addEventListener('click', () => {
+        state.month -= 1;
+        if (state.month < 1) { state.month = 12; state.year -= 1; }
+        renderAll();
+      });
+
+      el('next-month-btn').addEventListener('click', () => {
+        state.month += 1;
+        if (state.month > 12) { state.month = 1; state.year += 1; }
+        renderAll();
+      });
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filterType = btn.dataset.filter;
+          document.querySelectorAll('.filter-pill').forEach(b => {
+            const active = b.dataset.filter === state.filterType;
+            b.classList.toggle('bg-[var(--primary)]', active);
+            b.classList.toggle('text-[var(--primary-foreground)]', active);
+            b.classList.toggle('text-[var(--muted-foreground)]', !active);
+          });
+          renderListTab();
+        });
+      });
+
+      el('toggle-search-btn').addEventListener('click', () => {
+        const wrap = el('search-bar-wrap');
+        wrap.classList.toggle('hidden');
+        if (!wrap.classList.contains('hidden')) {
+          el('search-input').focus();
+        }
+      });
+
+      el('search-input').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        el('clear-search-btn').classList.toggle('hidden', !state.searchQuery);
+        renderListTab();
+      });
+
+      el('clear-search-btn').addEventListener('click', () => {
+        state.searchQuery = '';
+        el('search-input').value = '';
+        el('clear-search-btn').classList.add('hidden');
+        renderListTab();
+      });
+
+      el('quick-budget-btn').addEventListener('click', () => switchTab('settings'));
+
+      document.querySelectorAll('.stat-type-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.statType = btn.dataset.statType;
+          document.querySelectorAll('.stat-type-btn').forEach(b => {
+            const active = b.dataset.statType === state.statType;
+            b.classList.toggle('bg-[var(--primary)]', active);
+            b.classList.toggle('text-[var(--primary-foreground)]', active);
+            b.classList.toggle('text-[var(--muted-foreground)]', !active);
+          });
+          renderStatsTab();
+        });
+      });
+
+      el('save-budget-btn').addEventListener('click', () => {
+        const val = Number(el('budget-input').value);
+        if (isNaN(val) || val < 0) {
+          showToast('请输入有效的预算金额');
+          return;
+        }
+        state.budget = Math.round(val);
+        saveData();
+        renderSettingsTab();
+        showToast('月度预算已更新');
+      });
+
+      el('export-csv-btn').addEventListener('click', () => {
+        const header = '日期,类型,分类,金额,账户,备注\n';
+        const rows = state.transactions.map(t => {
+          const cat = getCategoryMeta(t.type, t.category).name;
+          const typeLabel = t.type === 'expense' ? '支出' : '收入';
+          const note = `"${(t.note || '').replace(/"/g, '""')}"`;
+          return `${t.date},${typeLabel},${cat},${t.amount},${t.account},${note}`;
+        }).join('\n');
+        const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+        downloadBlob(blob, `轻账明细_${todayStr()}.csv`);
+        showToast('CSV 已导出');
+      });
+
+      el('export-json-btn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ budget: state.budget, transactions: state.transactions }, null, 2)], { type: 'application/json' });
+        downloadBlob(blob, `轻账备份_${todayStr()}.json`);
+        showToast('JSON 备份已导出');
+      });
+
+      el('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!Array.isArray(data.transactions)) throw new Error('invalid');
+            state.transactions = data.transactions;
+            if (typeof data.budget === 'number') state.budget = data.budget;
+            saveData();
+            renderAll();
+            showToast('数据导入成功');
+          } catch {
+            showToast('JSON 格式不正确');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      el('reset-demo-btn').addEventListener('click', () => {
+        const demo = createDemoData();
+        state.budget = demo.budget;
+        state.transactions = demo.transactions;
+        saveData();
+        renderAll();
+        showToast('已恢复示例账单');
+      });
+
+      el('clear-all-btn').addEventListener('click', () => {
+        state.transactions = [];
+        saveData();
+        renderAll();
+        showToast('已清空全部账单');
+      });
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      // Sheet events
+      el('open-add-btn').addEventListener('click', openAddSheet);
+      el('close-sheet-btn').addEventListener('click', closeSheet);
+      el('sheet-backdrop').addEventListener('click', (e) => {
+        if (e.target === el('sheet-backdrop')) closeSheet();
+      });
+
+      document.querySelectorAll('.entry-type-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.entryType = btn.dataset.entryType;
+          updateEntryTypeUI();
+        });
+      });
+
+      document.querySelectorAll('.calc-key').forEach(btn => {
+        btn.addEventListener('click', () => handleKey(btn.dataset.key));
+      });
+
+      el('save-entry-btn').addEventListener('click', saveEntry);
+
+      el('delete-entry-btn').addEventListener('click', () => {
+        if (!state.editingId) return;
+        state.transactions = state.transactions.filter(t => t.id !== state.editingId);
+        saveData();
+        closeSheet();
+        renderAll();
+        showToast('账单已删除');
+      });
+
+      // ---- WeChat & Alipay Bill Import Logic ----
+      const BILL_GUIDES = {
+        wechat: {
+          title: '如何获取微信支付账单 CSV？',
+          steps: [
+            '1. 打开微信 → 「我」→「服务」→「钱包」→ 右上角「账单」。',
+            '2. 点击右上角「常见问题」→「下载账单」→「用于个人对账」。',
+            '3. 选择账单时间范围并填写邮箱，收到邮件后下载解压得到 .csv 文件，在此上传即可。'
+          ]
+        },
+        alipay: {
+          title: '如何获取支付宝账单 CSV？',
+          steps: [
+            '1. 打开支付宝 → 「我的」→「账单」→ 右上角「…」。',
+            '2. 选择「开具交易流水证明」→「用于个人对账」。',
+            '3. 选择时间范围并发送至邮箱，下载解压得到 .csv 文件后在此上传（自动兼容 GBK 编码）。'
+          ]
+        }
+      };
+
+      let importState = {
+        sourceTab: 'wechat',
+        guideOpen: true,
+        parsedItems: [],
+        detectedPlatform: ''
+      };
+
+      function updateBillGuideUI() {
+        const g = BILL_GUIDES[importState.sourceTab];
+        el('bill-guide-title').textContent = g.title;
+        el('bill-guide-body').innerHTML = g.steps.map(s => `<p>${s}</p>`).join('');
+        el('bill-guide-body').classList.toggle('hidden', !importState.guideOpen);
+        el('bill-guide-chevron').style.transform = importState.guideOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+
+        document.querySelectorAll('.bill-source-tab').forEach(btn => {
+          const active = btn.dataset.billSource === importState.sourceTab;
+          btn.classList.toggle('bg-[var(--primary)]', active);
+          btn.classList.toggle('text-[var(--primary-foreground)]', active);
+          btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+        });
+      }
+
+      function openImportSheet(source = 'wechat') {
+        importState.sourceTab = source;
+        importState.parsedItems = [];
+        el('bill-preview-section').classList.add('hidden');
+        el('bill-file-input').value = '';
+        updateBillGuideUI();
+        el('import-sheet-backdrop').classList.remove('hidden');
+      }
+
+      function closeImportSheet() {
+        el('import-sheet-backdrop').classList.add('hidden');
+      }
+
+      function parseCsvLine(line) {
+        const result = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            result.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        result.push(cur.trim());
+        return result;
+      }
+
+      function mapBillCategory(type, text) {
+        const s = (text || '').toLowerCase();
+        if (type === 'income') {
+          if (/工资|薪资|代发/.test(s)) return 'salary';
+          if (/奖金|年终|绩效/.test(s)) return 'bonus';
+          if (/理财|基金|余额宝|收益|分红|利息/.test(s)) return 'invest';
+          if (/报销/.test(s)) return 'refund';
+          if (/兼职|劳务/.test(s)) return 'parttime';
+          return 'other_inc';
+        }
+        if (/餐饮|美食|饭|菜|咖啡|奶茶|星巴克|瑞幸|麦当劳|肯德基|外卖|美团|饿了么|火锅|烧烤|面包|饮品/.test(s)) return 'food';
+        if (/交通|地铁|公交|打车|滴滴|高德|出租|高铁|火车|机票|加油|停车|高速|共享单车|哈啰/.test(s)) return 'transport';
+        if (/购物|淘宝|京东|拼多多|天猫|超市|便利店|日用|服饰|鞋|美妆|数码|百货/.test(s)) return 'shopping';
+        if (/居家|房租|水费|电费|燃气|物业|宽带|维修|家居/.test(s)) return 'home';
+        if (/娱乐|电影|游戏|视频|会员|音乐|网易云|qq音乐|演出|旅游|酒店|ktv/.test(s)) return 'fun';
+        if (/医疗|医院|药店|诊所|体检|挂号|买药/.test(s)) return 'health';
+        if (/学习|书|课程|培训|教育|文具/.test(s)) return 'study';
+        if (/话费|充值|流量|通讯|移动|联通|电信/.test(s)) return 'telecom';
+        if (/红包|转账|礼物|人情|礼金/.test(s)) return 'gift';
+        return 'other_exp';
+      }
+
+      function normalizeBillDate(raw) {
+        const m = (raw || '').match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (!m) return todayStr();
+        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      }
+
+      function parseBillCsvText(text) {
+        const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim().length > 0);
+        let headerIdx = -1;
+        let platform = '';
+
+        for (let i = 0; i < lines.length; i++) {
+          const l = lines[i];
+          if (l.includes('交易时间') && l.includes('收/支') && (l.includes('金额') || l.includes('金额(元)'))) {
+            headerIdx = i;
+            if (l.includes('交易分类') || l.includes('商品说明') || l.includes('收/付款方式')) {
+              platform = '支付宝';
+            } else if (l.includes('交易类型') || l.includes('支付方式') || l.includes('当前状态')) {
+              platform = '微信';
+            } else {
+              platform = importState.sourceTab === 'alipay' ? '支付宝' : '微信';
+            }
+            break;
+          }
+          if (l.includes('微信支付账单')) platform = '微信';
+          if (l.includes('支付宝') && l.includes('账单')) platform = '支付宝';
+        }
+
+        if (headerIdx === -1) {
+          return { error: '未识别到微信或支付宝账单表头，请确认上传的是官方导出的 CSV 文件' };
+        }
+
+        const headers = parseCsvLine(lines[headerIdx]);
+        const idxOf = (names) => headers.findIndex(h => names.some(n => h.includes(n)));
+
+        const iTime = idxOf(['交易时间', '付款时间', '创建时间']);
+        const iCat = idxOf(['交易分类', '交易类型']);
+        const iPeer = idxOf(['交易对方']);
+        const iGoods = idxOf(['商品说明', '商品名称', '商品']);
+        const iDir = idxOf(['收/支']);
+        const iAmt = idxOf(['金额']);
+        const iPay = idxOf(['收/付款方式', '支付方式']);
+        const iStatus = idxOf(['交易状态', '当前状态']);
+        const iNote = idxOf(['备注']);
+
+        const skipNeutral = el('opt-skip-neutral').checked;
+        const doDedupe = el('opt-dedupe').checked;
+        const existingKeys = new Set(
+          state.transactions.map(t => `${t.date}|${t.type}|${t.amount.toFixed(2)}|${(t.note || '').trim()}`)
+        );
+
+        const items = [];
+        let skippedNeutral = 0;
+        let skippedDupe = 0;
+
+        for (let r = headerIdx + 1; r < lines.length; r++) {
+          const cols = parseCsvLine(lines[r]);
+          if (cols.length < 4) continue;
+
+          const dirRaw = (cols[iDir] || '').trim();
+          const statusRaw = iStatus >= 0 ? (cols[iStatus] || '').trim() : '';
+
+          if (skipNeutral) {
+            if (dirRaw !== '支出' && dirRaw !== '收入') {
+              skippedNeutral++;
+              continue;
+            }
+            if (/退款|已关闭|失败|撤回/.test(statusRaw)) {
+              skippedNeutral++;
+              continue;
+            }
+          }
+
+          const type = dirRaw === '收入' ? 'income' : 'expense';
+          const amtNum = parseFloat((cols[iAmt] || '').replace(/[¥￥,\s]/g, ''));
+          if (!(amtNum > 0)) continue;
+          const amount = Math.round(amtNum * 100) / 100;
+
+          const date = normalizeBillDate(cols[iTime]);
+          const peer = iPeer >= 0 ? (cols[iPeer] || '').trim() : '';
+          const goods = iGoods >= 0 ? (cols[iGoods] || '').trim() : '';
+          const rawCat = iCat >= 0 ? (cols[iCat] || '').trim() : '';
+          const rawNote = iNote >= 0 ? (cols[iNote] || '').trim() : '';
+          const payMethod = iPay >= 0 ? (cols[iPay] || '').trim() : '';
+
+          const noteParts = [peer, goods && goods !== '/' ? goods : '', rawNote && rawNote !== '/' ? rawNote : ''].filter(Boolean);
+          const note = noteParts.join(' · ').slice(0, 40) || rawCat || platform + '账单';
+          const category = mapBillCategory(type, `${rawCat} ${peer} ${goods} ${rawNote}`);
+
+          let account = platform === '支付宝' ? '支付宝' : '微信';
+          if (/银行|卡|储蓄|信用/.test(payMethod)) account = '银行卡';
+          else if (/微信|零钱/.test(payMethod)) account = '微信';
+          else if (/支付宝|花呗|余额宝/.test(payMethod)) account = '支付宝';
+
+          const dedupeKey = `${date}|${type}|${amount.toFixed(2)}|${note}`;
+          if (doDedupe && existingKeys.has(dedupeKey)) {
+            skippedDupe++;
+            continue;
+          }
+          existingKeys.add(dedupeKey);
+
+          items.push({
+            id: 'imp_' + Date.now().toString(36) + '_' + r + '_' + Math.random().toString(36).slice(2, 5),
+            type,
+            category,
+            amount,
+            date,
+            account,
+            note
+          });
+        }
+
+        return { platform, items, skippedNeutral, skippedDupe };
+      }
+
+      function renderBillPreview(res) {
+        if (res.error) {
+          showToast(res.error);
+          return;
+        }
+        importState.parsedItems = res.items;
+        importState.detectedPlatform = res.platform;
+
+        const section = el('bill-preview-section');
+        section.classList.remove('hidden');
+
+        const expSum = res.items.filter(i => i.type === 'expense').reduce((s, i) => s + i.amount, 0);
+        const incSum = res.items.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
+        el('bill-preview-platform').textContent = `${res.platform}账单`;
+        el('bill-preview-summary').textContent = `解析 ${res.items.length} 笔（支 ${formatMoney(expSum)} / 收 ${formatMoney(incSum)}）`;
+
+        const listEl = el('bill-preview-list');
+        if (res.items.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] text-center py-4">没有可导入的新账单（已跳过 ${res.skippedNeutral} 笔不计收支/退款，${res.skippedDupe} 笔重复）</p>`;
+          el('confirm-bill-import-btn').disabled = true;
+          el('confirm-bill-import-btn').textContent = '无可导入账单';
+          return;
+        }
+
+        el('confirm-bill-import-btn').disabled = false;
+        el('confirm-bill-import-btn').textContent = `确认导入 ${res.items.length} 笔账单`;
+
+        listEl.innerHTML = res.items.slice(0, 50).map(item => {
+          const cat = getCategoryMeta(item.type, item.category);
+          const sign = item.type === 'expense' ? '-' : '+';
+          const color = item.type === 'income' ? 'text-[var(--success)]' : 'text-[var(--foreground)]';
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-medium">${cat.name}</span>
+                  <span class="text-[var(--muted-foreground)]">${item.date}</span>
+                  <span class="px-1 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">${item.account}</span>
+                </div>
+                <p class="text-[var(--muted-foreground)] truncate mt-0.5">${escapeHtml(item.note)}</p>
+              </div>
+              <span class="font-semibold tabular-nums shrink-0 ${color}">${sign}${formatMoney(item.amount)}</span>
+            </div>
+          `;
+        }).join('') + (res.items.length > 50 ? `<p class="text-xs text-center text-[var(--muted-foreground)] py-2">仅预览前 50 笔，确认后将导入全部 ${res.items.length} 笔</p>` : '');
+      }
+
+      function decodeBillBuffer(buffer) {
+        let text = new TextDecoder('utf-8').decode(buffer);
+        if (text.includes('\uFFFD') || (!text.includes('交易时间') && !text.includes('收/支'))) {
+          try {
+            const gbkText = new TextDecoder('gb18030').decode(buffer);
+            if (gbkText.includes('交易时间') || gbkText.includes('收/支')) {
+              text = gbkText;
+            }
+          } catch (e) {}
+        }
+        return text;
+      }
+
+      el('open-import-from-list-btn').addEventListener('click', () => openImportSheet('wechat'));
+      el('open-import-wechat-btn').addEventListener('click', () => openImportSheet('wechat'));
+      el('open-import-alipay-btn').addEventListener('click', () => openImportSheet('alipay'));
+      el('close-import-sheet-btn').addEventListener('click', closeImportSheet);
+      el('import-sheet-backdrop').addEventListener('click', (e) => {
+        if (e.target === el('import-sheet-backdrop')) closeImportSheet();
+      });
+
+      document.querySelectorAll('.bill-source-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          importState.sourceTab = btn.dataset.billSource;
+          updateBillGuideUI();
+        });
+      });
+
+      el('toggle-bill-guide-btn').addEventListener('click', () => {
+        importState.guideOpen = !importState.guideOpen;
+        updateBillGuideUI();
+      });
+
+      el('toggle-paste-bill-btn').addEventListener('click', () => {
+        el('paste-bill-wrap').classList.toggle('hidden');
+      });
+
+      el('bill-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = decodeBillBuffer(reader.result);
+          renderBillPreview(parseBillCsvText(text));
+        };
+        reader.readAsArrayBuffer(file);
+        e.target.value = '';
+      });
+
+      el('parse-pasted-bill-btn').addEventListener('click', () => {
+        const raw = el('paste-bill-textarea').value.trim();
+        if (!raw) {
+          showToast('请先粘贴 CSV 文本');
+          return;
+        }
+        renderBillPreview(parseBillCsvText(raw));
+      });
+
+      el('load-sample-bill-btn').addEventListener('click', () => {
+        const today = todayStr();
+        const isAlipay = importState.sourceTab === 'alipay';
+        const sampleCsv = isAlipay
+          ? `交易时间,交易分类,交易对方,对方账号,商品说明,收/支,金额,收/付款方式,交易状态,交易订单号,商家订单号,备注\n${today} 12:18:00,餐饮美食,麦当劳,mcd@alipay.com,巨无霸套餐,支出,39.00,花呗,交易成功,20261221001,M001,\n${today} 08:45:10,交通出行,地铁出行,metro@alipay.com,地铁乘车,支出,5.00,余额宝,交易成功,20261221002,M002,\n${shiftDate(today, -1)} 19:30:00,理财收益,余额宝,yeb@alipay.com,每日收益发放,收入,6.85,余额宝,交易成功,20261220003,M003,`
+          : `微信支付账单明细,,,,,,,,,\n交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号,商户单号,备注\n${today} 13:05:22,商户消费,瑞幸咖啡,生椰拿铁,支出,¥16.80,零钱,支付成功,420001,S001,\n${today} 18:20:11,扫二维码付款,盒马鲜生,生鲜水果蔬菜,支出,¥84.50,招商银行(1234),支付成功,420002,S002,\n${shiftDate(today, -1)} 10:00:00,微信红包,家人群,/,收入,¥200.00,零钱,已存入零钱,420003,S003,`;
+        renderBillPreview(parseBillCsvText(sampleCsv));
+      });
+
+      el('confirm-bill-import-btn').addEventListener('click', () => {
+        if (!importState.parsedItems.length) return;
+        const firstDate = importState.parsedItems[0].date;
+        state.transactions.push(...importState.parsedItems);
+        const [y, m] = firstDate.split('-').map(Number);
+        if (y && m) {
+          state.year = y;
+          state.month = m;
+        }
+        saveData();
+        closeImportSheet();
+        switchTab('list');
+        showToast(`成功导入 ${importState.parsedItems.length} 笔${importState.detectedPlatform}账单`);
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
