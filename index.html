@@ -89,6 +89,9 @@
     #header-lock-btn:not(.hidden) {
       display: flex;
     }
+    [data-annual-platform] { min-height: 40px; border-radius: 9px; color: var(--muted-foreground); }
+    [data-annual-platform][aria-pressed="true"] { background: var(--card); color: var(--primary); box-shadow: 0 1px 4px #0001; }
+    [data-annual-platform="微信"][aria-pressed="true"] { color: var(--success); }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -224,6 +227,11 @@
 
         <!-- Annual Overview & 12-Month Trend (only in Year mode) -->
         <div id="annual-report-cards" class="hidden space-y-4">
+          <div role="group" aria-label="年度报告平台" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--content)] text-sm font-medium">
+            <button type="button" data-annual-platform="全部">全部</button>
+            <button type="button" data-annual-platform="支付宝">支付宝</button>
+            <button type="button" data-annual-platform="微信">微信</button>
+          </div>
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
@@ -737,6 +745,7 @@
         searchQuery: '',
         statType: 'expense',
         statPeriod: 'month',
+        annualPlatform: '全部',
         selectedStatCategory: null,
         editingId: null,
         entryType: 'expense',
@@ -889,7 +898,21 @@
         });
       }
 
-      function renderAnnualSection(yearTxs) {
+      function billPlatform(t) {
+        if (t.source === '微信账单') return '微信';
+        if (t.source === '支付宝账单') return '支付宝';
+        return t.account;
+      }
+
+      const platformButtons = document.querySelectorAll('[data-annual-platform]');
+      platformButtons.forEach(btn => btn.addEventListener('click', () => {
+        state.annualPlatform = btn.dataset.annualPlatform;
+        state.selectedStatCategory = null;
+        renderStatsTab();
+      }));
+
+      function renderAnnualSection(yearTxs, platformTxs) {
+        platformButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.annualPlatform === state.annualPlatform)));
         const yearExp = yearTxs.filter(t => t.type === 'expense');
         const yearInc = yearTxs.filter(t => t.type === 'income');
         const totalExp = yearExp.reduce((s, t) => s + t.amount, 0);
@@ -937,13 +960,16 @@
         }).join('');
         el('annual-months-chart').innerHTML = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="block">${bars}</svg>`;
 
+        const activeMonths = Math.max(1, mExp.filter(v => v > 0).length);
+        const peakExpMonthIdx = mExp.indexOf(Math.max(...mExp));
+        const maxExpTx = yearExp.reduce((best, t) => !best || t.amount > best.amount ? t : best, null);
         // WeChat vs Alipay annual spending
-        const wxExp = yearExp.filter(t => t.account === '微信' || t.source === '微信账单').reduce((s, t) => s + t.amount, 0);
-        const aliExp = yearExp.filter(t => t.account === '支付宝' || t.source === '支付宝账单').reduce((s, t) => s + t.amount, 0);
+        const wxExp = yearExp.filter(t => billPlatform(t) === '微信').reduce((s, t) => s + t.amount, 0);
+        const aliExp = yearExp.filter(t => billPlatform(t) === '支付宝').reduce((s, t) => s + t.amount, 0);
 
         el('annual-highlights').innerHTML = `
           <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5 space-y-0.5">
-            <div class="text-[var(--muted-foreground)]">月均支出</div>
+            <div class="text-[var(--muted-foreground)]">月均支出（仅支出月）</div>
             <div class="font-semibold tabular-nums">${formatMoney(totalExp / activeMonths)}</div>
           </div>
           <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5 space-y-0.5">
@@ -955,15 +981,17 @@
             <div class="font-semibold tabular-nums truncate">${maxExpTx ? `${formatMoney(maxExpTx.amount)} · ${getCategoryMeta('expense', maxExpTx.category).name}` : '暂无'}</div>
           </div>
           <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5 space-y-0.5">
-            <div class="text-[var(--muted-foreground)]">微信 / 支付宝支出</div>
-            <div class="font-semibold tabular-nums truncate">微 ${formatMoney(wxExp)} · 支 ${formatMoney(aliExp)}</div>
+            <div class="text-[var(--muted-foreground)]">${state.annualPlatform === '全部' ? '微信 / 支付宝支出' : state.annualPlatform + '收支笔数'}</div>
+            <div class="font-semibold tabular-nums break-words">${state.annualPlatform === '全部'
+              ? `微 ${formatMoney(wxExp)} · 支 ${formatMoney(aliExp)}`
+              : `支出 ${yearExp.length} 笔 · 收入 ${yearTxs.length - yearExp.length} 笔`}</div>
           </div>
         `;
 
         // Multi-Year Comparison
         const yearMap = new Map();
         yearMap.set(state.year, { exp: 0, inc: 0 });
-        state.transactions.forEach(t => {
+        platformTxs.forEach(t => {
           const y = Number((t.date || '').slice(0, 4));
           if (!y) return;
           if (!yearMap.has(y)) yearMap.set(y, { exp: 0, inc: 0 });
@@ -1006,12 +1034,15 @@
         el('stats-donut-title').textContent = isYear ? `${state.year}年分类占比` : '分类占比';
 
         const yearPrefix = `${state.year}-`;
-        const yearTxsAll = state.transactions.filter(t => t.date.startsWith(yearPrefix));
+        let baseTxs;
         if (isYear) {
-          renderAnnualSection(yearTxsAll);
+          const platformTxs = state.annualPlatform === '全部' ? state.transactions
+            : state.transactions.filter(t => billPlatform(t) === state.annualPlatform);
+          baseTxs = platformTxs.filter(t => t.date.startsWith(yearPrefix));
+          renderAnnualSection(baseTxs, platformTxs);
+        } else {
+          baseTxs = getMonthTransactions();
         }
-
-        const baseTxs = isYear ? yearTxsAll : getMonthTransactions();
         const txs = baseTxs.filter(t => t.type === state.statType);
         const total = txs.reduce((s, t) => s + t.amount, 0);
         el('stats-count-label').textContent = `共 ${txs.length} 笔`;
