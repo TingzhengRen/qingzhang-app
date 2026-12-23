@@ -135,6 +135,22 @@
     #toggle-search-btn.filtered {position:relative}
     #toggle-search-btn.filtered::after {content:"";position:absolute;top:5px;right:2px;background:var(--primary);width:7px;height:7px;border-radius:50%}
     #app nav .nav-tab {font-size:12px}
+    #app [hidden] {display:none!important}
+    #app button:disabled {opacity:.52}
+    #app #lock-screen {z-index:90;overflow:auto;overscroll-behavior:contain}
+    #lock-screen>div {margin-block:auto}
+    #app:has(#lock-screen:not(.hidden)) > :not(#lock-screen) {visibility:hidden}
+    body.away #app {visibility:hidden}
+    .pass-btn {padding:12px;line-height:1.4;border-radius:12px;color:var(--primary-foreground);background:var(--primary);font-size:14px;font-weight:600;width:100%}
+    #pass-controls {grid-column:1 / -1;border-top:1px solid var(--border);padding-block:14px 8px;margin-top:6px;display:grid;gap:10px;line-height:1.6}
+    #pass-controls label,#pass-controls .pass-row {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+    #pass-controls :is(select,input) {border-radius:10px;padding:9px;background:var(--content);color:var(--foreground);font-size:16px}
+    #pass-controls select {font-size:14px}
+    #pass-controls p,#pass-state {color:var(--muted-foreground);font-size:12px}
+    #pass-controls #pass-message {color:var(--error)}
+    #pass-message:empty {display:none}
+    #app #unlock-pwd-input {font-size:16px}
+    #pass-unlock:not([hidden]) ~ #unlock-btn {color:var(--primary);background:var(--content)}
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -317,7 +333,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-semibold">隐私与安全锁</h2>
-              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">数据仅保存在本设备浏览器，开启后需密码解锁并加密存储</p>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">账单在当前浏览器本地加密，访问密码请妥善保管。</p>
             </div>
             <span id="lock-status-badge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--content)] text-[var(--muted-foreground)] shrink-0">未开启</span>
           </div>
@@ -330,6 +346,23 @@
           </div>
 
           <div id="lock-active-box" class="hidden grid grid-cols-2 gap-2 text-xs">
+            <div id="pass-controls">
+              <div class="pass-row"><strong>通行密钥解锁</strong><span id="pass-state"></span></div>
+              <p id="pass-desc"></p>
+              <button id="pass-start" class="pass-btn" hidden>绑定通行密钥</button>
+              <div id="pass-finish" class="space-y-2" hidden>
+                <input id="verify-password" class="w-full" type="password" autocomplete="current-password" placeholder="当前轻账访问密码" aria-label="当前轻账访问密码">
+                <button id="pass-confirm" class="pass-btn">验证并完成绑定</button>
+                <button id="pass-cancel" class="w-full py-2">取消绑定</button>
+              </div>
+              <button id="pass-remove" class="py-2 rounded-xl border border-[var(--border)]" hidden>解除本浏览器绑定</button>
+              <p role="status" id="pass-message"></p>
+              <label>离开后自动锁定<select id="lock-delay">
+                <option value="0">立即</option><option value="1">1 分钟</option><option value="5" selected>5 分钟</option>
+                <option value="15">15 分钟</option><option value="30">30 分钟</option>
+              </select></label>
+              <p>切换应用或标签页后开始计时。刷新或重新打开需再次解锁。</p>
+            </div>
             <button id="lock-now-btn" type="button" class="py-2 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90">立即锁定</button>
             <button id="disable-lock-btn" type="button" class="py-2 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] font-medium hover:border-[var(--error)]">关闭密码锁</button>
           </div>
@@ -610,12 +643,13 @@
         </div>
         <div class="space-y-1">
           <h2 class="text-base font-semibold">轻账已锁定</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">账单已加密保护，请输入访问密码解锁</p>
+          <p class="text-xs text-[var(--muted-foreground)]">账单已加密，请验证身份</p>
         </div>
         <div class="space-y-2.5 text-left">
-          <input id="unlock-pwd-input" type="password" placeholder="输入访问密码" class="w-full bg-[var(--content)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+          <button id="pass-unlock" class="pass-btn" hidden>使用通行密钥解锁</button>
+          <input autocomplete="current-password" id="unlock-pwd-input" type="password" placeholder="输入访问密码" class="w-full bg-[var(--content)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
           <p id="unlock-error-msg" class="hidden text-xs text-[var(--error)]">密码错误，请重试</p>
-          <button id="unlock-btn" type="button" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-95 active:scale-[0.99] transition">解锁查看账单</button>
+          <button id="unlock-btn" type="button" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-95 active:scale-[0.99] transition">使用访问密码解锁</button>
         </div>
         <button id="forgot-reset-btn" type="button" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] underline">忘记密码？清空本地数据重置</button>
       </div>
@@ -703,14 +737,14 @@
         return bytes;
       }
 
-      async function deriveAesKey(password, saltBytes) {
+      async function deriveAesKey(password, saltBytes, forBinding = false) {
         const enc = new TextEncoder();
         const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
         return crypto.subtle.deriveKey(
           { name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' },
           keyMaterial,
           { name: 'AES-GCM', length: 256 },
-          false,
+          forBinding,
           ['encrypt', 'decrypt']
         );
       }
@@ -727,14 +761,9 @@
         });
       }
 
-      async function decryptPayload(lockRecord, password) {
-        const saltBytes = fromBase64(lockRecord.salt);
-        const ivBytes = fromBase64(lockRecord.iv);
-        const cipherBytes = fromBase64(lockRecord.cipher);
-        const key = await deriveAesKey(password, saltBytes);
-        const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ivBytes }, key, cipherBytes);
-        const parsed = JSON.parse(new TextDecoder().decode(plainBuf));
-        return { key, saltB64: lockRecord.salt, data: parsed };
+      async function decryptWithKey(record,key) {
+        const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:fromBase64(record.iv)},key,fromBase64(record.cipher));
+        return JSON.parse(new TextDecoder().decode(plain));
       }
 
       function hasLockEnabled() {
@@ -759,15 +788,26 @@
         return demo;
       }
 
-      async function saveData() {
-        const payload = { budget: state.budget, transactions: state.transactions };
-        if (lockCryptoKey && lockSaltB64) {
-          const encrypted = await encryptPayload(payload, lockCryptoKey, lockSaltB64);
-          localStorage.setItem(LOCK_KEY, encrypted);
-          localStorage.removeItem(STORAGE_KEY);
-        } else if (!hasLockEnabled()) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      let saveQueue = Promise.resolve();
+      function saveData() {
+        const payload = {budget:state.budget, transactions:state.transactions};
+        const key = lockCryptoKey, salt = lockSaltB64;
+        if (!key || !salt) {
+          if (!hasLockEnabled()) localStorage.setItem(STORAGE_KEY,JSON.stringify(payload));
+          return Promise.resolve(true);
         }
+        const snapshot = JSON.stringify(payload);
+        saveQueue = saveQueue.then(async () => {
+          const encrypted = await encryptPayload(JSON.parse(snapshot),key,salt);
+          if (hasLockEnabled() ? readLock().salt !== salt : lockCryptoKey !== key) return false;
+          localStorage.setItem(LOCK_KEY,encrypted);
+          localStorage.removeItem(STORAGE_KEY);
+          return true;
+        }).catch(() => {
+          showToast('保存失败，请检查浏览器储存空间并及时备份');
+          return false;
+        });
+        return saveQueue;
       }
 
       const now = new Date();
@@ -1260,6 +1300,7 @@
           : 'text-xs px-2 py-0.5 rounded-full bg-[var(--content)] text-[var(--muted-foreground)] shrink-0';
         el('lock-setup-box').classList.toggle('hidden', enabled);
         el('lock-active-box').classList.toggle('hidden', !enabled);
+        syncAccess();
       }
 
       function renderSettingsTab() {
@@ -1845,7 +1886,9 @@
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
+        const version = sessionVersion;
         reader.onload = () => {
+          if (version !== sessionVersion || (hasLockEnabled() && !lockCryptoKey)) return;
           try {
             const data = JSON.parse(reader.result);
             if (!Array.isArray(data.transactions)) throw new Error('invalid');
@@ -2416,36 +2459,230 @@
       });
 
       // ---- Privacy & Security Lock Handlers ----
-      function lockAppNow() {
-        if (!hasLockEnabled()) return;
-        closeSheet();
-        lockCryptoKey = null;
-        state.transactions = [];
-        el('unlock-pwd-input').value = '';
-        el('unlock-error-msg').classList.add('hidden');
-        el('lock-screen').classList.remove('hidden');
-        renderAll();
-        setTimeout(() => el('unlock-pwd-input').focus(), 50);
-      }
-
-      async function attemptUnlock() {
-        const pwd = el('unlock-pwd-input').value;
-        if (!pwd) return;
+      // A passkey protects a copy of the AES key. The password-based ledger stays unchanged.
+      const PASS_KEY = LOCK_KEY + '_prf_v1';
+      const DELAY_KEY = LOCK_KEY + '_delay';
+      const passAvailable = !!(window.isSecureContext && window.PublicKeyCredential &&
+        navigator.credentials?.create && navigator.credentials?.get && window.crypto?.subtle);
+      const randomBytes = n => crypto.getRandomValues(new Uint8Array(n));
+      const readLock = () => JSON.parse(localStorage.getItem(LOCK_KEY));
+      let sessionVersion = 0, pendingPass = null, authBusy = false;
+      let awayAt = null, lockTimer = null;
+      const delayMinutes = () => {
+        const v = localStorage.getItem(DELAY_KEY);
+        return ['0','1','5','15','30'].includes(v) ? Number(v) : 5;
+      };
+      function binding() {
+        const saved = localStorage.getItem(PASS_KEY);
+        if (!saved) return null;
         try {
-          const lockRecord = JSON.parse(localStorage.getItem(LOCK_KEY));
-          const res = await decryptPayload(lockRecord, pwd);
-          lockCryptoKey = res.key;
-          lockSaltB64 = res.saltB64;
-          state.budget = Number(res.data.budget) || 3500;
-          state.transactions = Array.isArray(res.data.transactions) ? res.data.transactions : [];
-          el('lock-screen').classList.add('hidden');
-          el('unlock-error-msg').classList.add('hidden');
-          renderAll();
-          showToast('解锁成功');
-        } catch (e) {
-          el('unlock-error-msg').classList.remove('hidden');
+          const p = JSON.parse(saved);
+          return p?.id && p.wrapped && p.salt === readLock()?.salt ? p : null;
+        } catch { return null; }
+      }
+      function syncAccess() {
+        const bound = !!binding();
+        const locked = hasLockEnabled() && !lockCryptoKey;
+        el('lock-screen').classList.toggle('hidden', !locked);
+        document.querySelectorAll('#app > header,#app > nav,#app > main,#sheet-backdrop,#import-sheet-backdrop').forEach(n => n.inert = locked);
+        el('pass-unlock').hidden = !bound || !passAvailable;
+        el('pass-start').hidden = bound || !passAvailable || !!pendingPass;
+        el('pass-finish').hidden = !pendingPass;
+        el('pass-remove').hidden = !bound;
+        el('lock-delay').value = String(delayMinutes());
+        el('pass-state').textContent = bound ? '已绑定' : '未绑定';
+        el('pass-desc').textContent = !passAvailable ? '此浏览器暂不支持，请使用访问密码。'
+          : bound ? '本浏览器已启用快捷解锁。请保留原访问密码。'
+          : pendingPass ? '再输入一次访问密码，并用刚创建的通行密钥验证。'
+          : '通过系统验证解锁，支持 Touch ID。绑定后仍可使用访问密码。';
+      }
+      function cancelBinding() {
+        pendingPass = null;
+        el('verify-password').value = '';
+        el('pass-message').textContent = '';
+      }
+      function clearAccess() {
+        ++sessionVersion;
+        cancelBinding();
+        localStorage.removeItem(PASS_KEY);
+        localStorage.removeItem(DELAY_KEY);
+        clearTimeout(lockTimer);
+        awayAt = null;
+        lockSaltB64 = lockCryptoKey = null;
+      }
+      function authMessage(msg, locked) {
+        const target = el(locked ? 'unlock-error-msg' : 'pass-message');
+        target.textContent = msg;
+        target.classList.toggle('hidden', !msg);
+      }
+      async function authenticate(locked, action) {
+        if (authBusy || !hasLockEnabled() || locked !== !lockCryptoKey) return;
+        authBusy = true;
+        const version = sessionVersion;
+        const current = () => version === sessionVersion && !document.hidden && hasLockEnabled();
+        const buttons = ['pass-start','pass-confirm','pass-unlock','unlock-btn','forgot-reset-btn'];
+        buttons.forEach(id => el(id).disabled = true);
+        authMessage('', locked);
+        try {
+          await action(current);
+        } catch (err) {
+          if (current()) authMessage(err.userMessage || (err.name === 'NotAllowedError' || err.name === 'AbortError'
+            ? '验证已取消或超时，可重试或使用访问密码。'
+            : '无法使用此通行密钥，请检查系统支持或使用访问密码。'), locked);
+        } finally {
+          authBusy = false;
+          buttons.forEach(id => el(id).disabled = false);
+          syncAccess();
         }
       }
+      function explain(msg) { throw Object.assign(new Error(msg), {userMessage:msg}); }
+      async function getWrappingKey(p) {
+        const credential = await navigator.credentials.get({publicKey:{
+          challenge:randomBytes(32), timeout:60000, userVerification:'required',
+          allowCredentials:[{type:'public-key', id:fromBase64(p.id)}],
+          extensions:{prf:{eval:{first:fromBase64(p.input)}}}
+        }});
+        const secret = credential?.getClientExtensionResults().prf?.results?.first;
+        if (!secret || secret.byteLength !== 32 || toBase64(new Uint8Array(credential.rawId)) !== p.id)
+          explain('此通行密钥不支持加密解锁（PRF），请使用访问密码。');
+        return crypto.subtle.importKey('raw', secret, 'AES-GCM', false, ['wrapKey','unwrapKey']);
+      }
+      const wrapParams = p => ({name:'AES-GCM',iv:fromBase64(p.iv),additionalData:fromBase64(p.salt)});
+      const unwrapLedger = (p, key) => crypto.subtle.unwrapKey('raw',fromBase64(p.wrapped),key,
+        wrapParams(p),'AES-GCM',false,['encrypt','decrypt']);
+
+      el('pass-start').onclick = () => authenticate(false, async current => {
+        const userId = randomBytes(16);
+        const credential = await navigator.credentials.create({publicKey:{
+          challenge:randomBytes(32), rp:{name:'轻账'},
+          user:{id:userId,name:'轻账 · '+Array.from(userId.slice(0,3),n=>n.toString(16).padStart(2,'0')).join(''),displayName:'轻账 · 本地账本'},
+          pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+          authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',userVerification:'required'},
+          timeout:60000,attestation:'none',extensions:{prf:{}}
+        }});
+        if (!current()) return;
+        if (!credential?.getClientExtensionResults().prf?.enabled)
+          explain('此设备或密码管理器未提供 PRF 加密能力，未绑定。仍可用原密码解锁。');
+        pendingPass = {id:toBase64(new Uint8Array(credential.rawId)),input:toBase64(randomBytes(32)),salt:lockSaltB64};
+      });
+      el('pass-cancel').onclick = () => { cancelBinding(); syncAccess(); };
+      el('pass-confirm').onclick = () => authenticate(false, async current => {
+        const p = pendingPass;
+        if (!p) return;
+        const password = el('verify-password').value;
+        el('verify-password').value = '';
+        if (!password) explain('请先输入当前访问密码。');
+        const wrapper = await getWrappingKey(p);
+        if (!current() || pendingPass !== p) return;
+        const record = readLock();
+        if (p.salt !== record.salt) return;
+        // Only this temporary key can be wrapped. Never persist an unprotected key.
+        const tmp = await deriveAesKey(password,fromBase64(record.salt),true);
+        try { await decryptWithKey(record,tmp); }
+        catch { explain('访问密码不正确，请重新输入。'); }
+        const candidate = {...p,iv:toBase64(randomBytes(12))};
+        candidate.wrapped = toBase64(new Uint8Array(await crypto.subtle.wrapKey('raw',tmp,wrapper,wrapParams(candidate))));
+        await decryptWithKey(record,await unwrapLedger(candidate,wrapper));
+        if (!current() || pendingPass !== p || readLock()?.salt !== p.salt) return;
+        localStorage.setItem(PASS_KEY,JSON.stringify(candidate));
+        cancelBinding();
+        showToast('已启用通行密钥解锁');
+      });
+      el('pass-remove').onclick = () => {
+        if (!confirm('解除本浏览器的绑定？之后需要输入访问密码。系统「密码」中的通行密钥不会自动删除。')) return;
+        localStorage.removeItem(PASS_KEY);
+        cancelBinding();
+        syncAccess();
+      };
+      function resumeLedger(record,key,data) {
+        if (!Array.isArray(data.transactions) || record.salt !== readLock()?.salt) return;
+        lockCryptoKey = key;
+        lockSaltB64 = record.salt;
+        state.budget = Number(data.budget) || 0;
+        state.transactions = data.transactions;
+        el('unlock-pwd-input').value = '';
+        authMessage('',true);
+        syncAccess();
+        renderAll();
+        showToast('解锁成功');
+      }
+      el('pass-unlock').onclick = () => authenticate(true, async current => {
+        const p = binding();
+        if (!p) return;
+        const key = await unwrapLedger(p,await getWrappingKey(p));
+        await saveQueue;
+        const record = readLock();
+        const data = await decryptWithKey(record,key);
+        if (current() && binding()?.wrapped === p.wrapped) resumeLedger(record,key,data);
+      });
+      function attemptUnlock() {
+        return authenticate(true,async current => {
+          const password = el('unlock-pwd-input').value;
+          if (!password) explain('请输入访问密码');
+          await saveQueue;
+          const record = readLock();
+          const key = await deriveAesKey(password,fromBase64(record.salt));
+          let data;
+          try { data = await decryptWithKey(record,key); }
+          catch { explain('密码错误或账单无法解密，请重试。'); }
+          if (current()) resumeLedger(record,key,data);
+        });
+      }
+      function lockAppNow() {
+        if (!hasLockEnabled() || !lockCryptoKey) return;
+        ++sessionVersion;
+        clearTimeout(lockTimer);
+        awayAt = null;
+        cancelBinding();
+        closeSheet();
+        closeImportSheet();
+        resetPreview();
+        lockCryptoKey = lockSaltB64 = null;
+        state.transactions = [];
+        state.budget = 0;
+        state.searchQuery = '';
+        el('clear-search-btn').classList.add('hidden');
+        state.expr = '0';
+        state.editingId = null;
+        for (const id of ['unlock-pwd-input','entry-note','paste-bill-textarea','search-input','budget-input']) el(id).value = '';
+        for (const id of ['bill-preview-list','transaction-groups','category-ranking','account-breakdown']) el(id).replaceChildren();
+        el('toast').classList.add('hidden');
+        authMessage('',true);
+        syncAccess();
+        renderAll();
+      }
+      el('lock-delay').onchange = e => {
+        localStorage.setItem(DELAY_KEY,e.target.value);
+        showToast('自动锁定时间已保存');
+      };
+      function away() {
+        if (!lockCryptoKey || !hasLockEnabled() || awayAt !== null) return;
+        el('verify-password').value = '';
+        awayAt = Date.now();
+        document.body.classList.add('away');
+        const delay = delayMinutes()*60000;
+        if (delay === 0) lockAppNow();
+        else lockTimer = setTimeout(() => { if (awayAt !== null) lockAppNow(); },delay);
+      }
+      function back() {
+        if (document.hidden) return;
+        clearTimeout(lockTimer);
+        if (awayAt !== null && (Date.now() < awayAt || Date.now()-awayAt >= delayMinutes()*60000)) lockAppNow();
+        awayAt = null;
+        document.body.classList.remove('away');
+      }
+      document.addEventListener('visibilitychange', () => document.hidden ? away() : back());
+      window.addEventListener('pagehide',away);
+      window.addEventListener('pageshow',back);
+      window.addEventListener('focus',back);
+      window.addEventListener('blur',() => { if (document.hidden) away(); });
+      window.addEventListener('storage', e => {
+        if (e.key === PASS_KEY || e.key === DELAY_KEY) syncAccess();
+        if (e.key === LOCK_KEY || e.key === null) {
+          if (!hasLockEnabled() || !lockCryptoKey || readLock()?.salt !== lockSaltB64) location.reload();
+          else lockAppNow();
+        }
+      });
 
       el('enable-lock-btn').addEventListener('click', async () => {
         if (!window.crypto || !crypto.subtle) {
@@ -2457,10 +2694,17 @@
           showToast('请设置至少 4 位访问密码');
           return;
         }
-        const saltBytes = crypto.getRandomValues(new Uint8Array(16));
-        lockSaltB64 = toBase64(saltBytes);
-        lockCryptoKey = await deriveAesKey(pwd, saltBytes);
-        await saveData();
+        if (hasLockEnabled() || el('enable-lock-btn').disabled) return;
+        el('enable-lock-btn').disabled = true;
+        try {
+          const saltBytes = randomBytes(16);
+          const key = await deriveAesKey(pwd,saltBytes);
+          if (hasLockEnabled()) return;
+          lockSaltB64 = toBase64(saltBytes);
+          lockCryptoKey = key;
+          if (!await saveData()) { lockSaltB64 = lockCryptoKey = null; return; }
+        } finally { el('enable-lock-btn').disabled = false; }
+        if (document.hidden) lockAppNow();
         el('new-lock-pwd').value = '';
         updateLockUI();
         showToast('已开启 AES-256 加密锁');
@@ -2470,10 +2714,15 @@
       el('header-lock-btn').addEventListener('click', lockAppNow);
 
       el('disable-lock-btn').addEventListener('click', async () => {
-        lockCryptoKey = null;
-        lockSaltB64 = null;
+        if (!lockCryptoKey || authBusy || !confirm('关闭后本机账单将不再加密，并解除本浏览器通行密钥绑定。确认关闭？')) return;
+        const version = sessionVersion;
+        await saveQueue;
+        if (version !== sessionVersion || !lockCryptoKey) return;
+        try {
+          localStorage.setItem(STORAGE_KEY,JSON.stringify({budget:state.budget,transactions:state.transactions}));
+        } catch { showToast('储存空间不足，未关闭密码锁'); return; }
+        clearAccess();
         localStorage.removeItem(LOCK_KEY);
-        await saveData();
         updateLockUI();
         showToast('已关闭密码锁');
       });
@@ -2484,11 +2733,11 @@
       });
 
       el('forgot-reset-btn').addEventListener('click', () => {
+        if (lockCryptoKey || authBusy) return;
         if (!confirm('忘记密码将清空当前浏览器中所有加密账单并重新开始，确认继续？')) return;
         localStorage.removeItem(LOCK_KEY);
         localStorage.removeItem(STORAGE_KEY);
-        lockCryptoKey = null;
-        lockSaltB64 = null;
+        clearAccess();
         const demo = createDemoData();
         state.budget = demo.budget;
         state.transactions = demo.transactions;
