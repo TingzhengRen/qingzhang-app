@@ -151,6 +151,15 @@
     #pass-message:empty {display:none}
     #app #unlock-pwd-input {font-size:16px}
     #pass-unlock:not([hidden]) ~ #unlock-btn {color:var(--primary);background:var(--content)}
+    .audit-block {font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+    .audit-block article {padding:12px;border-bottom:1px solid var(--border)}
+    .audit-block small {display:block;font-size:12px;color:var(--muted-foreground)}
+    .audit-block button {color:var(--primary);background:var(--content);font-weight:550;padding:7px 10px;border-radius:10px;margin:4px 5px 0 0;min-height:34px}
+    .audit-block button[aria-pressed=true] {background:var(--primary);color:var(--primary-foreground)}
+    #bill-preview-list,#batch-log,#trash-log {max-height:min(34vh,360px);overflow:auto;overscroll-behavior:contain}
+    #bill-net {font-size:14px;font-weight:600;line-height:1.6;overflow-wrap:anywhere;color:var(--primary)}
+    .backup-field {background:var(--content);border-radius:10px;padding:10px;font-size:16px;width:100%;min-width:0}
+    #toast {z-index:80;max-width:94vw;width:max-content;white-space:normal}
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -189,7 +198,7 @@
             <path transform="translate(80 -60)" d="M-4 -6 C32 74 101 16 138 96 S211 158 235 151"/>
             <path transform="translate(96 -72)" d="M-4 -6 C32 74 101 16 138 96 S211 158 235 151"/>
           </svg>
-          <button id="balance-eye" aria-label="隐藏本月金额" aria-pressed="false">本月结余
+          <button id="balance-eye" aria-label="隐藏本月金额" aria-pressed="false"><span id="balance-title">本月结余</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg>
           </button>
           <div id="summary-balance"></div>
@@ -219,7 +228,7 @@
         </div>
 
           <div class="relative">
-            <input id="search-input" type="text" placeholder="搜索备注、分类或账户..." class="w-full bg-[var(--card)] border border-[var(--border)] rounded-xl pl-3 pr-8 py-2 text-xs text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+            <input id="search-input" type="text" placeholder="搜索单号、备注、分类或账户..." class="w-full bg-[var(--card)] border border-[var(--border)] rounded-xl pl-3 pr-8 py-2 text-xs text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
             <button id="clear-search-btn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </button>
@@ -368,22 +377,30 @@
           </div>
         </div>
 
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <h2 class="font-semibold">导入历史与核对</h2>
+          <div class="audit-block" id="batch-log"></div>
+          <details><summary class="text-sm font-semibold py-2">最近删除 · 保留 30 天</summary><div class="audit-block" id="trash-log"></div></details>
+        </section>
         <!-- Data Management -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
           <h2 class="text-sm font-semibold">数据管理</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">所有账单自动保存在本地浏览器中，可随时导出备份。</p>
+          <p class="text-xs text-[var(--muted-foreground)]">账单仅存于当前浏览器。加密备份含账单、预算和导入历史，不含最近删除、密码和通行密钥。请另存备份密码，遗失无法找回。</p>
+          <input type="password" id="backup-secret" class="backup-field" autocomplete="off" placeholder="备份密码（导出至少 8 位）" aria-label="备份密码">
+          <input type="password" id="backup-repeat" class="backup-field" autocomplete="off" placeholder="再次输入密码（仅导出时）" aria-label="确认备份密码">
+          <p class="text-xs text-[var(--muted-foreground)]">恢复时先填写备份密码，再选择文件。兼容旧版明文 JSON。</p>
           <div class="grid grid-cols-2 gap-2.5 text-xs">
             <button id="export-csv-btn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--primary)] transition-colors">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              导出 CSV
+              导出明文 CSV
             </button>
             <button id="export-json-btn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--primary)] transition-colors">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              导出 JSON
+              导出加密备份
             </button>
             <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--primary)] transition-colors cursor-pointer">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              导入 JSON
+              恢复备份
               <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
             </label>
             <button id="reset-demo-btn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--warning)] transition-colors">
@@ -611,25 +628,17 @@
           </div>
         </div>
 
-        <!-- Import Options -->
-        <div class="flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] px-1">
-          <label class="flex items-center gap-1.5 cursor-pointer">
-            <input id="opt-skip-neutral" type="checkbox" checked class="accent-[var(--primary)]" />
-            <span>跳过「不计收支 / 退款」</span>
-          </label>
-          <label class="flex items-center gap-1.5 cursor-pointer">
-            <input id="opt-dedupe" type="checkbox" checked class="accent-[var(--primary)]" />
-            <span>自动去重</span>
-          </label>
-        </div>
-
         <!-- Preview Area -->
         <div id="bill-preview-section" class="hidden space-y-2.5 pt-2 border-t border-[var(--border)]">
           <div class="flex items-center justify-between text-xs">
             <span id="bill-preview-summary" class="font-medium text-[var(--foreground)]"></span>
             <span id="bill-preview-platform" class="px-2 py-0.5 rounded-full bg-[var(--content)] text-[var(--muted-foreground)]"></span>
           </div>
-          <div id="bill-preview-list" class="max-h-48 overflow-y-auto divide-y divide-[var(--border)] bg-[var(--content)]/50 border border-[var(--border)] rounded-xl"></div>
+          <div id="bill-net" aria-live="polite"></div>
+          <div id="bill-groups" class="audit-block"></div>
+          <p id="bill-help" class="text-xs text-[var(--muted-foreground)]"></p>
+          <div id="bill-preview-list" class="audit-block rounded-xl border border-[var(--border)]"></div>
+          <div id="bill-pages" class="audit-block text-center"></div>
           <button id="confirm-bill-import-btn" type="button" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-95 active:scale-[0.99] transition">确认导入</button>
         </div>
       </div>
@@ -656,7 +665,7 @@
     </div>
 
     <!-- Toast Notification -->
-    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-medium shadow-lg pointer-events-none"></div>
+    <div role="status" id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-medium shadow-lg pointer-events-none"></div>
   </div>
 
   <script>
@@ -737,11 +746,11 @@
         return bytes;
       }
 
-      async function deriveAesKey(password, saltBytes, forBinding = false) {
+      async function deriveAesKey(password, saltBytes, forBinding = false, iterations = 100000) {
         const enc = new TextEncoder();
         const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
         return crypto.subtle.deriveKey(
-          { name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' },
+          { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
           keyMaterial,
           { name: 'AES-GCM', length: 256 },
           forBinding,
@@ -779,21 +788,20 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed.transactions)) {
-              return { budget: Number(parsed.budget) || 3500, transactions: parsed.transactions };
+              return { budget: Number(parsed.budget ?? 3500), transactions: parsed.transactions, batches:parsed.batches||[], trash:recent(parsed.trash) };
             }
           }
         } catch (e) {}
-        const demo = createDemoData();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
-        return demo;
+        return {budget:3500,transactions:[]};
       }
 
       let saveQueue = Promise.resolve();
-      function saveData() {
-        const payload = {budget:state.budget, transactions:state.transactions};
+      function saveData(payload=ledger()) {
         const key = lockCryptoKey, salt = lockSaltB64;
         if (!key || !salt) {
-          if (!hasLockEnabled()) localStorage.setItem(STORAGE_KEY,JSON.stringify(payload));
+          if (hasLockEnabled()) return Promise.resolve(false);
+          try{localStorage.setItem(STORAGE_KEY,JSON.stringify(payload));}
+          catch {showToast('保存失败，请检查浏览器储存空间并备份');return Promise.resolve(false);}
           return Promise.resolve(true);
         }
         const snapshot = JSON.stringify(payload);
@@ -812,7 +820,7 @@
 
       const now = new Date();
       const state = {
-        ...loadState(),
+        batches:[],trash:[],...loadState(),
         year: now.getFullYear(),
         month: now.getMonth() + 1,
         activeTab: 'list',
@@ -876,11 +884,28 @@
 
       function renderListTab() {
         const monthTxs = getMonthTransactions();
-        const totalExpense = monthTxs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-        const totalIncome = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+        const q = state.searchQuery.trim().toLowerCase();
+        const payFilter = el('pay-filter').value;
+        el('toggle-search-btn').classList.toggle('filtered', Boolean(q || payFilter || state.filterType !== 'all'));
+        const filtered = monthTxs.filter(t => {
+          if (state.filterType !== 'all' && t.type !== state.filterType) return false;
+          if (state.filterAccount !== 'all') {
+            if (annualSource(t) !== state.filterAccount) return false;
+          }
+          if (payFilter && t.account !== payFilter) return false;
+          if (!q) return true;
+          const cat = getCategoryMeta(t.type, t.category);
+          return (t.order || '').toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q) || cat.name.includes(q) || (t.account || '').toLowerCase().includes(q) || (t.source || '').toLowerCase().includes(q);
+        });
+
+        const narrowed=state.filterAccount!=='all'||q||payFilter||state.filterType!=='all';
+        el('balance-title').textContent=narrowed?'筛选结余'+(state.filterAccount==='all'?'':' · '+state.filterAccount):'本月结余';
+        const fullExpense=monthTxs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+        const totalExpense = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+        const totalIncome = filtered.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
         const balance = totalIncome - totalExpense;
-        const budgetLeft = state.budget - totalExpense;
-        const pct = state.budget > 0 ? Math.min(100, Math.round((totalExpense / state.budget) * 100)) : 0;
+        const budgetLeft = state.budget - fullExpense;
+        const pct = state.budget > 0 ? Math.min(100, Math.round((fullExpense / state.budget) * 100)) : 0;
 
         el('summary-expense').textContent = formatMoney(totalExpense).slice(1);
         el('summary-income').textContent = formatMoney(totalIncome).slice(1);
@@ -899,20 +924,6 @@
         el('budget-percent-text').textContent = state.budget > 0 ? `预算 ¥${state.budget.toLocaleString('zh-CN')} · 已用 ${pct}%` : '未设置月度预算';
 
         if (state.activeTab === 'book') return;
-        const q = state.searchQuery.trim().toLowerCase();
-        const payFilter = el('pay-filter').value;
-        el('toggle-search-btn').classList.toggle('filtered', Boolean(q || payFilter || state.filterType !== 'all'));
-        const filtered = monthTxs.filter(t => {
-          if (state.filterType !== 'all' && t.type !== state.filterType) return false;
-          if (state.filterAccount !== 'all') {
-            if (annualSource(t) !== state.filterAccount) return false;
-          }
-          if (payFilter && t.account !== payFilter) return false;
-          if (!q) return true;
-          const cat = getCategoryMeta(t.type, t.category);
-          return (t.note || '').toLowerCase().includes(q) || cat.name.includes(q) || (t.account || '').toLowerCase().includes(q) || (t.source || '').toLowerCase().includes(q);
-        });
-
         const container = el('transaction-groups');
         if (filtered.length === 0) {
           container.innerHTML = `
@@ -949,7 +960,7 @@
                   const cat = getCategoryMeta(item.type, item.category);
                   const sign = item.type === 'expense' ? '-' : '+';
                   const amtColor = item.type === 'income' ? 'text-[var(--success)]' : 'text-[var(--foreground)]';
-                  const detail = [...new Set([billPlatform(item), item.account, item.note ? cat.name : ''].filter(Boolean))].join(' · ');
+                  const detail = [...new Set([billPlatform(item), item.time, item.account, item.refunded?'已退 '+formatMoney(item.refunded):'',item.note ? cat.name : ''].filter(Boolean))].join(' · ');
                   return `
                     <button type="button" data-edit-id="${escapeHtml(item.id)}" class="tx-row w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left hover:bg-[var(--content)]/50 transition-colors">
                       <div class="flex items-center gap-3 min-w-0">
@@ -1304,6 +1315,7 @@
       }
 
       function renderSettingsTab() {
+        renderRecords();
         updateLockUI();
         el('settings-budget-display').textContent = `¥${state.budget.toLocaleString('zh-CN')}`;
         el('budget-input').value = state.budget;
@@ -1864,11 +1876,13 @@
       });
 
       el('export-csv-btn').addEventListener('click', () => {
+        if(!confirm('CSV 明细未加密，仅供查看。需要换机恢复请导出加密备份。继续导出明细？'))return;
         const header = '日期,类型,分类,金额,账户,备注\n';
         const rows = state.transactions.map(t => {
           const cat = getCategoryMeta(t.type, t.category).name;
           const typeLabel = t.type === 'expense' ? '支出' : '收入';
-          const note = `"${(t.note || '').replace(/"/g, '""')}"`;
+          const safeNote=/^[=+@\-\t\r]/.test(t.note||'')?"'"+t.note:(t.note||'');
+          const note = `"${safeNote.replace(/"/g, '""')}"`;
           return `${t.date},${typeLabel},${cat},${t.amount},${t.account},${note}`;
         }).join('\n');
         const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
@@ -1876,58 +1890,159 @@
         showToast('CSV 已导出');
       });
 
-      el('export-json-btn').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify({ budget: state.budget, transactions: state.transactions }, null, 2)], { type: 'application/json' });
-        downloadBlob(blob, `轻账备份_${todayStr()}.json`);
-        showToast('JSON 备份已导出');
-      });
-
-      el('import-json-input').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        const version = sessionVersion;
-        reader.onload = () => {
-          if (version !== sessionVersion || (hasLockEnabled() && !lockCryptoKey)) return;
-          try {
-            const data = JSON.parse(reader.result);
-            if (!Array.isArray(data.transactions)) throw new Error('invalid');
-            state.transactions = data.transactions;
-            if (typeof data.budget === 'number') state.budget = data.budget;
-            saveData();
-            renderAll();
-            showToast('数据导入成功');
-          } catch {
-            showToast('JSON 格式不正确');
-          }
-        };
-        reader.readAsText(file);
-        e.target.value = '';
-      });
-
-      el('reset-demo-btn').addEventListener('click', () => {
-        const demo = createDemoData();
-        state.budget = demo.budget;
-        state.transactions = demo.transactions;
-        saveData();
-        renderAll();
-        showToast('已恢复示例账单');
-      });
-
-      el('clear-all-btn').addEventListener('click', () => {
-        state.transactions = [];
-        saveData();
-        renderAll();
-        showToast('已清空全部账单');
-      });
-
+      function ledger(){
+        return {budget:state.budget,transactions:state.transactions,batches:state.batches,trash:recent(state.trash)};
+      }
+      function recent(list){
+        return (Array.isArray(list)?list:[]).filter(x=>x?.at>Date.now()-30*86400000 && Array.isArray(x.rows));
+      }
+      let writing=false;
+      async function commitLedger(next){
+        if(writing || (hasLockEnabled()&&!lockCryptoKey))return false;
+        const ticket=sessionVersion;
+        writing=true;
+        el('app').inert=true;
+        try{
+          if(!await saveData(next) || ticket!==sessionVersion)return false;
+          Object.assign(state,next);
+          return true;
+        }finally{writing=false;el('app').inert=false;}
+      }
+      function recycle(next,reason,rows,full=false){
+        if(!rows.length && !full)return next;
+        const entry={at:Date.now(),reason,rows};
+        if(full)Object.assign(entry,{budget:state.budget,batches:state.batches});
+        return {...next,trash:[entry,...recent(state.trash)]};
+      }
+      function renderRecords(){
+        const active=new Map();
+        for(const t of state.transactions) if(t.batchId)active.set(t.batchId,(active.get(t.batchId)||0)+1);
+        const date=at=>new Date(at).toLocaleString('zh-CN',{hour12:false});
+        el('batch-log').innerHTML=state.batches.map((b,i)=>{
+          const n=active.get(b.id)||0;
+          return `<article><b>${escapeHtml(b.platform)} · 入账 ${b.added} / ${b.total} 笔</b>
+            <small>${date(b.at)} · 原批次支 ${formatMoney(b.expense)} / 收 ${formatMoney(b.income)}</small>
+            <div>${auditBreakdown(b.counts)}</div>
+            ${b.exceptions?.length?`<details data-audit="${i}"><summary>查看退款及未入账明细</summary><div></div></details>`:''}
+            ${n?`<button data-rollback="${i}">撤销本批剩余 ${n} 笔</button>`:'已无在账记录'}</article>`;
+        }).join('')||'新版导入的核对记录会显示在这里。';
+        state.trash=recent(state.trash);
+        el('trash-log').innerHTML=state.trash.map((r,i)=>`<article><b>${escapeHtml(r.reason)} · ${r.rows.length} 笔</b>
+          <small>${date(r.at)}</small><button data-recover="${i}">恢复</button><button data-purge="${i}">永久删除</button></article>`).join('')||'暂无已删除记录';
+      }
+      function exceptionPage(box,filter='all',page=0){
+        const b=state.batches[Number(box.dataset.audit)];
+        if(!b?.exceptions)return;
+        const rows=filter==='all'?b.exceptions:b.exceptions.filter(x=>x[0]===filter);
+        const keys=['all',...new Set(b.exceptions.map(x=>x[0]))];
+        box.querySelector('div').innerHTML=keys.map(k=>`<button data-kind="${k}" aria-pressed="${filter===k}">${k==='all'?'全部':auditLabels[k]}</button>`).join('')+
+          rows.slice(page*15,page*15+15).map(([k,text])=>`<small class="py-2">${auditLabels[k]} · ${escapeHtml(text)}</small>`).join('')+
+          (page?`<button data-kind="${filter}" data-page="${page-1}">上一页</button>`:'')+
+          (rows.length>(page+1)*15?`<button data-kind="${filter}" data-page="${page+1}">下一页</button>`:'');
+      }
+      el('batch-log').onclick=async e=>{
+        const box=e.target.closest?.('[data-audit]');
+        if(box){
+          if(e.target.tagName==='SUMMARY' && !box.open)exceptionPage(box);
+          else if(e.target.dataset.kind)exceptionPage(box,e.target.dataset.kind,Number(e.target.dataset.page||0));
+          return;
+        }
+        const b=state.batches[e.target.dataset.rollback];if(!b)return;
+        const rows=state.transactions.filter(t=>t.batchId===b.id);
+        if(!rows.length||!confirm('撤销这批 '+b.platform+' 账单中的 '+rows.length+' 笔？包含导入后编辑的记录，可从最近删除恢复。'))return;
+        if(await commitLedger(recycle({...ledger(),transactions:state.transactions.filter(t=>t.batchId!==b.id)},'撤销'+b.platform+'导入',rows)))renderAll();
+      };
+      el('trash-log').onclick=async e=>{
+        const {recover,purge}=e.target.dataset,idx=Number(recover??purge);
+        const r=state.trash[idx];if(!r)return;
+        let next={...ledger(),trash:state.trash.filter(x=>x!==r)};
+        if(purge!==undefined){
+          if(!confirm('永久删除这组 '+r.rows.length+' 笔记录？此操作无法撤回。'))return;
+        }else if(r.batches){
+          if(!confirm('恢复当时的完整账本？当前账本会移入最近删除。'))return;
+          next=recycle({...next,transactions:r.rows,budget:r.budget,batches:r.batches},'恢复前账本',state.transactions,true);
+          next.trash=next.trash.filter(x=>x!==r);
+        }else{
+          const ids=new Set(state.transactions.map(t=>t.id));
+          const orders=new Set(state.transactions.filter(t=>t.order).map(t=>annualSource(t)+'|'+t.order));
+          if(r.rows.some(t=>ids.has(t.id)||(t.order&&orders.has(annualSource(t)+'|'+t.order))))return showToast('存在相同订单，已取消恢复');
+          if(!confirm('将 '+r.rows.length+' 笔记录放回当前账本？'))return;
+          next.transactions=state.transactions.concat(r.rows);
+        }
+        if(await commitLedger(next))renderAll();
+      };
+      async function replaceLedger(data,reason){
+        if(!confirm(reason+'将用 '+data.transactions.length+' 笔替换当前 '+state.transactions.length+' 笔。当前账本移入最近删除，保留 30 天。继续？'))return;
+        if(await commitLedger(recycle({transactions:data.transactions,budget:data.budget,batches:data.batches||[]},reason+'前账本',state.transactions,true))){
+          renderAll();showToast('已完成，可在最近删除中恢复');
+        }
+      }
+      el('clear-all-btn').onclick=()=>replaceLedger({transactions:[],budget:state.budget},'清空账单');
+      el('reset-demo-btn').onclick=()=>replaceLedger(createDemoData(),'恢复示例');
+      function checkBackup(data){
+        if(!Array.isArray(data?.transactions)||!Number.isFinite(data.budget)||data.budget<0)throw Error();
+        const seen=new Set();
+        for(const t of data.transactions){
+          if(!t||typeof t.id!=='string'||!t.id||seen.has(t.id)||!['expense','income'].includes(t.type)||
+             typeof t.date!=='string'||!t.date||billDate(t.date)!==t.date||!Number.isFinite(t.amount)||t.amount<=0||
+             !CATEGORIES[t.type].some(c=>c.id===t.category)||!ACCOUNTS.includes(t.account)||
+             ['note','source','order','time','batchId'].some(k=>t[k]!=null&&typeof t[k]!=='string'))throw Error();
+          seen.add(t.id);
+        }
+        if(data.batches!==undefined && (!Array.isArray(data.batches)||data.batches.some(b=>!b||typeof b.id!=='string'||!['微信','支付宝'].includes(b.platform)||
+          ![b.at,b.total,b.added].every(Number.isSafeInteger)||![b.income,b.expense].every(Number.isFinite)||
+          !b.counts||!Object.values(b.counts).every(Number.isSafeInteger))))throw Error();
+        for(const b of data.batches||[]){
+          if(b.exceptions!==undefined && (!Array.isArray(b.exceptions) || b.exceptions.some(x=>!Array.isArray(x)|| !Object.hasOwn(auditLabels,x[0])||typeof x[0]!=='string'||typeof x[1]!=='string')))throw Error();
+        }
+        return data;
+      }
+      async function secureExport(password){
+        const salt=randomBytes(16);
+        const key=await deriveAesKey(password,salt,false,600000);
+        const {budget,transactions,batches}=ledger();
+        return {format:'qingzhang-14',...JSON.parse(await encryptPayload({budget,transactions,batches},key,toBase64(salt)))};
+      }
+      async function readBackup(data,password){
+        if(data?.format==='qingzhang-14'){
+          const key=await deriveAesKey(password,fromBase64(data.salt),false,600000);
+          data=await decryptWithKey(data,key);
+        }
+        return checkBackup(data);
+      }
+      el('export-json-btn').onclick=async()=>{
+        const pwd=el('backup-secret'),again=el('backup-repeat'),ticket=sessionVersion;
+        if(pwd.value.length<8||!pwd.value.trim())return showToast('请设置至少 8 位备份密码');
+        if(pwd.value!==again.value)return showToast('两次备份密码不一致');
+        try {
+          const task=secureExport(pwd.value);
+          pwd.value=again.value='';
+          const file=await task;
+          if(ticket!==sessionVersion)return;
+          downloadBlob(new Blob([JSON.stringify(file)],{type:'application/json'}),'轻账加密备份_'+todayStr()+'.json');
+          showToast('请保存备份并牢记备份密码');
+        }catch{showToast('备份未完成，请重试');}
+      };
+      el('import-json-input').onchange=async e=>{
+        const file=e.target.files[0],ticket=sessionVersion;
+        e.target.value='';if(!file)return;
+        const pwd=el('backup-secret').value;
+        el('backup-secret').value=el('backup-repeat').value='';
+        try{
+          const raw=JSON.parse(await file.text());
+          if(ticket!==sessionVersion)return;
+          if(raw.format==='qingzhang-14'&&!pwd)return showToast('请先填写备份密码，再选择文件');
+          const data=await readBackup(raw,pwd);
+          if(ticket===sessionVersion)await replaceLedger(data,'恢复备份');
+        }catch{showToast('备份密码错误或文件格式无效，未恢复');}
+      };
       function downloadBlob(blob, filename) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = filename;
         a.click();
-        URL.revokeObjectURL(url);
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
       }
 
       // Sheet events
@@ -1950,14 +2065,13 @@
 
       el('save-entry-btn').addEventListener('click', saveEntry);
 
-      el('delete-entry-btn').addEventListener('click', () => {
-        if (!state.editingId) return;
-        state.transactions = state.transactions.filter(t => t.id !== state.editingId);
-        saveData();
-        closeSheet();
-        renderAll();
-        showToast('账单已删除');
-      });
+      el('delete-entry-btn').onclick=async()=>{
+        if(!state.editingId || !confirm('将这笔账单移入最近删除？'))return;
+        const rows=state.transactions.filter(t=>t.id===state.editingId);
+        if(await commitLedger(recycle({...ledger(),transactions:state.transactions.filter(t=>t.id!==state.editingId)},'删除账单',rows))){
+          closeSheet();renderAll();showToast('已移入最近删除');
+        }
+      };
 
       // ---- WeChat & Alipay Bill Import Logic ----
       const BILL_GUIDES = {
@@ -1988,7 +2102,11 @@
 
       let importRevision = 0;
       function resetPreview() {
+        importState.report=null;
         importState.parsedItems = [];
+        el('bill-preview-list').replaceChildren();
+        el('bill-net').textContent='';
+        el('bill-groups').replaceChildren();
         el('bill-preview-section').classList.add('hidden');
         el('confirm-bill-import-btn').disabled = true;
         return ++importRevision;
@@ -2015,37 +2133,14 @@
         importState.sourceTab = source;
         resetPreview();
         el('bill-file-input').value = '';
+        el('bill-preview-section').parentElement.scrollTop=0;
         updateBillGuideUI();
         el('import-sheet-backdrop').classList.remove('hidden');
       }
 
       function closeImportSheet() {
-        ++importRevision;
+        resetPreview();
         el('import-sheet-backdrop').classList.add('hidden');
-      }
-
-      function parseCsvLine(line) {
-        const result = [];
-        let cur = '';
-        let inQuotes = false;
-        for (let i = 0; i < line.length; i++) {
-          const ch = line[i];
-          if (ch === '"') {
-            if (inQuotes && line[i + 1] === '"') {
-              cur += '"';
-              i++;
-            } else {
-              inQuotes = !inQuotes;
-            }
-          } else if (ch === ',' && !inQuotes) {
-            result.push(cur.trim());
-            cur = '';
-          } else {
-            cur += ch;
-          }
-        }
-        result.push(cur.trim());
-        return result;
       }
 
       function mapBillCategory(type, text) {
@@ -2068,12 +2163,6 @@
         if (/话费|充值|流量|通讯|移动|联通|电信/.test(s)) return 'telecom';
         if (/红包|转账|礼物|人情|礼金/.test(s)) return 'gift';
         return 'other_exp';
-      }
-
-      function normalizeBillDate(raw) {
-        const m = (raw || '').match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-        if (!m) return todayStr();
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
       }
 
       function colRefToIndex(ref) {
@@ -2192,160 +2281,231 @@
         return parseBillRows(rows, sourceTab);
       }
 
+      // Read complete CSV records, including embedded line breaks inside quoted fields.
       function parseBillCsvText(text, sourceTab = importState.sourceTab) {
-        const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim().length > 0);
-        return parseBillRows(lines.map(parseCsvLine), sourceTab);
+        const rows = [];
+        let row = [], field = '', quoted = false;
+        text = text.replace(/^\uFEFF/,'') + '\n';
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (ch === '"' && quoted && text[i+1] === '"') { field += '"'; i++; }
+          else if (ch === '"' && (quoted || !field.trim())) quoted = !quoted;
+          else if (!quoted && (ch === ',' || ch === '\n' || ch === '\r')) {
+            row.push(field.trim()); field = '';
+            if (ch !== ',') { if (row.some(Boolean)) rows.push(row); row = []; }
+          } else field += ch;
+        }
+        return quoted ? {error:'CSV 引号未闭合，请检查文件'} : parseBillRows(rows,sourceTab);
       }
 
+      function billDate(raw) {
+        let s = raw.trim();
+        if (/^\d{5}(\.\d+)?$/.test(s)) s = excelSerialToDateStr(s);
+        const m = s.match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?(?:[ T]|$)/);
+        if (!m || +m[1] < 1900) return '';
+        const iso = [m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('-');
+        const d = new Date(iso+'T00:00:00Z');
+        return Number.isFinite(+d) && d.toISOString().slice(0,10) === iso ? iso : '';
+      }
+      function cents(value) {
+        const s = String(value).trim().replace(/^[¥￥]\s*/, '').replace(/元$/,'').trim();
+        if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(s)) return NaN;
+        const n = Math.round(Number(s.replace(/,/g,''))*100);
+        return Number.isSafeInteger(n) ? n : NaN;
+      }
+      function billTime(raw) {
+        const m = raw.match(/[ T]([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?/);
+        if (m) return m[1].padStart(2,'0')+':'+m[2]+(m[3]?':'+m[3]:'');
+        if (/^\d{5}\.\d+$/.test(raw)) return new Date(Math.round(Number(raw)%1*86400)*1000).toISOString().slice(11,19);
+        return '';
+      }
+      const auditLabels = {ready:'可导入',partial:'部分退款',duplicate:'重复',refund:'退款冲销',neutral:'不计收支',review:'待确认',skip:'手动跳过'};
       function parseBillRows(rows, sourceTab) {
-        let headerIdx = -1;
         const platform = sourceTab === 'alipay' ? '支付宝' : '微信';
-        for (let i = 0; i < rows.length; i++) {
-          const joined = (rows[i] || []).join(' ');
-          if (joined.includes('交易时间') && joined.includes('收/支') && joined.includes('金额')) {
-            headerIdx = i;
-            break;
-          }
+        const headerIdx = rows.findIndex(r=>r?.some(x=>/交易时间|付款时间|创建时间/.test(x)) && r.some(x=>/收\s*\/\s*支|收支类型/.test(x)) && r.some(x=>/金额/.test(x)));
+        if(headerIdx < 0) return {error:'未识别到交易时间、收支及金额列，请检查表头'};
+        const headers = Array.from(rows[headerIdx],x=>String(x||'').trim().replace(/\s+/g,''));
+        const fields = {
+          when:/^(交易时间|付款时间|创建时间)/, dir:/^收\/?支/, amount:/^(交易)?金额/, peer:/^交易对方/,
+          goods:/^商品/, category:/^交易(分类|类型)/, note:/^备注/, pay:/^(收\/付款方式|支付方式|付款方式)/,
+          status:/^(交易状态|当前状态)/, order:/^交易(订单号|单号|流水号|号)/, refund:/^(已退金额|退款金额|退回金额|累计退款金额)/,
+          original:/^原(交易订单号|交易单号|订单号|交易号)/, refundId:/^退款(单号|订单号)/
+        };
+        const cols = Object.fromEntries(Object.entries(fields).map(([k,rx])=>[k,headers.findIndex(h=>rx.test(h))]));
+        if(cols.amount<0) return {error:'缺少交易金额列'};
+        const cleanId = s=>/^(?:[-/]+|无|N\/A)$/i.test(s)?'':s.replace(/^['’]/,'').trim();
+        const records = [];
+        for(let i=headerIdx+1;i<rows.length;i++){
+          const r=rows[i];
+          if(!r?.some(x=>String(x??'').trim())) continue;
+          const read=k=>String(r[cols[k]]??'').trim();
+          const raw=read('when'), date=billDate(raw), time=billTime(raw);
+          const order=/^\d+(?:\.\d+)?e[+-]?\d+$/i.test(read('order'))?'':cleanId(read('order')), dir=read('dir'), status=read('status');
+          const original=cleanId(read('original')), cat=read('category'), pay=read('pay');
+          const note=[read('peer'),read('goods'),read('note')].filter(x=>x && x!=='/').join(' · ').slice(0,40)||cat||platform+'账单';
+          const gross=cents(read('amount')), refundText=read('refund').replace(/^[-/]+$/,'');
+          const viaStatus=status.match(/(?:已退款|已退|部分退款|退款成功)\s*[:：(（]?\s*[¥￥]?\s*([\d,.]+)\s*(?=元|[)）]|$)/);
+          const explicit=refundText?cents(refundText):0;
+          const refund=viaStatus && explicit && cents(viaStatus[1])!==explicit ? NaN :
+            (explicit===0 && viaStatus?cents(viaStatus[1]):explicit);
+          const type=dir==='收入'?'income':'expense';
+          const account=/银行|卡|储蓄|信用/.test(pay)?'银行卡':/微信|零钱/.test(pay)?'微信':/支付宝|花呗|余额宝/.test(pay)?'支付宝':platform;
+          const item={id:'imp_'+crypto.randomUUID(),type,category:mapBillCategory(type,cat+' '+note),amount:gross/100,date,time,account,source:platform+'账单',order,note};
+          records.push({row:i+1,raw,rawAmount:read('amount'),status,dir,cat,original,gross,refund,refundId:cleanId(read('refundId'))||order,item,
+            refundLine:/退款|退回/.test(cat) || (!!original && dir!=='支出') || (dir!=='支出' && /退款|已退/.test(status))});
         }
-
-        if (headerIdx === -1) {
-          return { error: '未识别到微信或支付宝账单表头，请确认上传的是官方导出的 Excel (.xlsx) 或 CSV 文件' };
-        }
-
-        const headers = rows[headerIdx].map(h => (h || '').trim());
-        const idxOf = (names) => headers.findIndex(h => names.some(n => h.includes(n)));
-
-        const iTime = idxOf(['交易时间', '付款时间', '创建时间']);
-        const iCat = idxOf(['交易分类', '交易类型']);
-        const iPeer = idxOf(['交易对方']);
-        const iGoods = idxOf(['商品说明', '商品名称', '商品']);
-        const iDir = idxOf(['收/支']);
-        const iAmt = idxOf(['金额']);
-        const iPay = idxOf(['收/付款方式', '支付方式']);
-        const iStatus = idxOf(['交易状态', '当前状态']);
-        const iNote = idxOf(['备注']);
-
-        const skipNeutral = el('opt-skip-neutral').checked;
-        const doDedupe = el('opt-dedupe').checked;
-        const existingKeys = new Set(
-          state.transactions.filter(t => !t.source || billPlatform(t) === platform).map(t => `${t.date}|${t.type}|${t.amount.toFixed(2)}|${(t.note || '').trim()}`)
-        );
-
-        const items = [];
-        let skippedNeutral = 0;
-        let skippedDupe = 0;
-
-        for (let r = headerIdx + 1; r < rows.length; r++) {
-          const cols = rows[r];
-          if (!cols || cols.length < 4) continue;
-
-          const dirRaw = (cols[iDir] || '').trim();
-          const statusRaw = iStatus >= 0 ? (cols[iStatus] || '').trim() : '';
-
-          if (skipNeutral) {
-            if (dirRaw !== '支出' && dirRaw !== '收入') {
-              skippedNeutral++;
-              continue;
-            }
-            if (/退款|已关闭|失败|撤回/.test(statusRaw)) {
-              skippedNeutral++;
-              continue;
-            }
-          }
-
-          const type = dirRaw === '收入' ? 'income' : 'expense';
-          const amtNum = parseFloat((cols[iAmt] || '').replace(/[¥￥,\s]/g, ''));
-          if (!(amtNum > 0)) continue;
-          const amount = Math.round(amtNum * 100) / 100;
-
-          const rawDate = cols[iTime];
-          const date = /^\d+(\.\d+)?$/.test(String(rawDate || '').trim())
-            ? excelSerialToDateStr(rawDate)
-            : normalizeBillDate(rawDate);
-          const peer = iPeer >= 0 ? (cols[iPeer] || '').trim() : '';
-          const goods = iGoods >= 0 ? (cols[iGoods] || '').trim() : '';
-          const rawCat = iCat >= 0 ? (cols[iCat] || '').trim() : '';
-          const rawNote = iNote >= 0 ? (cols[iNote] || '').trim() : '';
-          const payMethod = iPay >= 0 ? (cols[iPay] || '').trim() : '';
-
-          const noteParts = [peer, goods && goods !== '/' ? goods : '', rawNote && rawNote !== '/' ? rawNote : ''].filter(Boolean);
-          const note = noteParts.join(' · ').slice(0, 40) || rawCat || platform + '账单';
-          const category = mapBillCategory(type, `${rawCat} ${peer} ${goods} ${rawNote}`);
-
-          let account = platform === '支付宝' ? '支付宝' : '微信';
-          if (/银行|卡|储蓄|信用/.test(payMethod)) account = '银行卡';
-          else if (/微信|零钱/.test(payMethod)) account = '微信';
-          else if (/支付宝|花呗|余额宝/.test(payMethod)) account = '支付宝';
-
-          const dedupeKey = `${date}|${type}|${amount.toFixed(2)}|${note}`;
-          if (doDedupe && existingKeys.has(dedupeKey)) {
-            skippedDupe++;
-            continue;
-          }
-          existingKeys.add(dedupeKey);
-
-          items.push({
-            id: 'imp_' + Date.now().toString(36) + '_' + r + '_' + Math.random().toString(36).slice(2, 5),
-            type,
-            category,
-            amount,
-            date,
-            account,
-            source: platform + '账单',
-            note
-          });
-        }
-
-        return { platform, items, skippedNeutral, skippedDupe };
+        if(!records.length) return {error:'表头下没有交易记录'};
+        return reconcile({records,platform});
       }
-
-      function renderBillPreview(res) {
-        if (res.error) {
-          showToast(res.error);
-          return;
+      function reconcile(report) {
+        const orders=new Map(), exact=new Set(), weak=new Set(), noTime=new Set(), noID=new Set();
+        const signature=t=>[t.date,t.type,Math.round(t.amount*100),(t.note||'').trim()].join('|');
+        function index(t) {
+          const sig=signature(t);
+          weak.add(sig); if(!t.time) noTime.add(sig);
+          if(t.time) exact.add(sig+'|'+t.time);
+          if(t.order) orders.set(t.order,t);
+          else noID.add(sig);
         }
-        importState.parsedItems = res.items;
-        importState.detectedPlatform = res.platform;
-
-        const section = el('bill-preview-section');
+        for(const t of state.transactions) if(annualSource(t)===report.platform || (!t.source && annualSource(t)==='其他')) index(t);
+        const purchases = new Map(), links=new Map(), refunds=new Map();
+        for(const r of report.records){
+          r.linked=r.repeatRefund=false;
+          if(!r.skip && !r.refundLine && r.item.order && r.dir==='支出') purchases.set(r.item.order,r);
+        }
+        for(const r of report.records){
+          if(r.skip || !r.refundLine || !r.original || !purchases.has(r.original) || !r.refundId || r.refundId===r.original ||
+             !r.item.date || !(r.gross>0) || !/成功|已退款|已退回/.test(r.status) || /失败|申请|处理中|已关闭/.test(r.status)) continue;
+          const prev=refunds.get(r.refundId);
+          if(prev){if(prev.original===r.original && prev.gross===r.gross) r.repeatRefund=true;continue}
+          refunds.set(r.refundId,r);
+          links.set(r.original,(links.get(r.original)||0)+r.gross);
+          r.linked=true;
+        }
+        const items=[];
+        for(const r of report.records){
+          const t=r.item, sig=signature(t);
+          const tag=(group,reason)=>Object.assign(r,{group,reason});
+          const prev=t.order && orders.get(t.order);
+          const linked=links.get(t.order)||0;
+          const refund=r.adjusted??(r.refund||linked);
+          const net=r.gross-refund;
+          if(r.skip) tag('skip','已选择跳过');
+          else if(/退款失败/.test(r.status) && r.dir==='支出') tag('review','退款未成功，请核对原支出');
+          else if(/失败|已关闭|交易关闭|撤回|撤销|已取消|待付款|未支付/.test(r.status)) tag('neutral','交易未完成或已关闭');
+          else if(!t.date) tag('review','日期缺失或无效');
+          else if(!(r.gross>0)) tag('review','金额无效，请检查原文件');
+          else if(r.repeatRefund) tag('duplicate','退款单号重复');
+          else if(r.refundLine) tag(r.linked?'refund':'review',r.linked?'对应原单 '+r.original+'，不另计收入':'退款未可靠匹配，请核对原支出，不另计收入');
+          else if(r.dir!=='收入' && r.dir!=='支出') tag(/不计|中性|^\/$/.test(r.dir)?'neutral':'review','收支方向：'+(r.dir||'空白'));
+          else if(/退款中|申请退款|退款处理中|待退款/.test(r.status)) tag('review','退款尚未完成');
+          else if(net<0 || (r.adjusted==null && (!Number.isFinite(r.refund) || (r.refund>0 && linked>0 && linked!==r.refund)))) tag('review','退款金额异常，请核对原账单');
+          else if(t.type==='expense' && /退款|已退/.test(r.status) && !refund && !/全额退款|全部退款|已全退/.test(r.status)) tag('review','需补充实际退款金额');
+          else if(prev && (prev.amount!==net/100 || prev.type!==t.type || prev.date!==t.date)) tag('review','相同交易单号金额有变化，请核对原记录，避免重复入账');
+          else if(t.type==='expense' && (net===0 || /全额退款|全部退款|已全退/.test(r.status))) tag(prev?'review':'refund',prev?'原支出已入账，请核对并调整原记录':'已全额退款，净支出为零');
+          else if(prev) tag('duplicate','同平台交易单号已存在');
+          else if(refund && t.type!=='expense') tag('review','收入行含退款金额');
+          else if(!r.allow && ((t.order?noID:weak).has(sig) || (refund>0 && (t.order?noID:weak).has(signature({...t,amount:net/100})))) && (refund>0 || !t.time || exact.has(sig+'|'+t.time) || noTime.has(sig))) tag('review','疑似重复，缺少可核对的交易单号');
+          else {
+            const tx={...t,amount:net/100};
+            if(refund){tx.originalAmount=r.gross/100; tx.refunded=refund/100;}
+            index(tx);items.push(tx);
+            tag(refund?'partial':'ready',refund?'原支出 '+formatMoney(r.gross/100)+'，已退 '+formatMoney(refund/100)+'，净支出 '+formatMoney(tx.amount):getCategoryMeta(t.type,t.category).name);
+          }
+        }
+        report.items=items;
+        report.counts=Object.fromEntries(Object.keys(auditLabels).map(k=>[k,report.records.filter(r=>r.group===k).length]));
+        report.income=items.reduce((s,t)=>s+(t.type==='income'?Math.round(t.amount*100):0),0)/100;
+        report.expense=items.reduce((s,t)=>s+(t.type==='expense'?Math.round(t.amount*100):0),0)/100;
+        return report;
+      }
+      function auditBreakdown(counts) {
+        return Object.entries(auditLabels).filter(([k])=>counts[k]).map(([k,v])=>v+' '+counts[k]).join(' · ');
+      }
+      function renderBillPreview(res,filter,page=0) {
+        if(res.error){ resetPreview();showToast(res.error);return; }
+        importState.report=res;
+        importState.parsedItems=res.items;
+        importState.detectedPlatform=res.platform;
+        const section=el('bill-preview-section'),fresh=section.classList.contains('hidden');
         section.classList.remove('hidden');
-
-        const expSum = res.items.filter(i => i.type === 'expense').reduce((s, i) => s + i.amount, 0);
-        const incSum = res.items.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
-        el('bill-preview-platform').textContent = `${res.platform}账单`;
-        el('bill-preview-summary').textContent = `解析 ${res.items.length} 笔（支 ${formatMoney(expSum)} / 收 ${formatMoney(incSum)}）`;
-
-        const listEl = el('bill-preview-list');
-        if (res.items.length === 0) {
-          listEl.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] text-center py-4">没有可导入的新账单（已跳过 ${res.skippedNeutral} 笔不计收支/退款，${res.skippedDupe} 笔重复）</p>`;
-          el('confirm-bill-import-btn').disabled = true;
-          el('confirm-bill-import-btn').textContent = '无可导入账单';
-          return;
-        }
-
-        el('confirm-bill-import-btn').disabled = false;
-        el('confirm-bill-import-btn').textContent = `确认导入 ${res.items.length} 笔${res.platform}账单`;
-
-        listEl.innerHTML = res.items.slice(0, 50).map(item => {
-          const cat = getCategoryMeta(item.type, item.category);
-          const sign = item.type === 'expense' ? '-' : '+';
-          const color = item.type === 'income' ? 'text-[var(--success)]' : 'text-[var(--foreground)]';
-          return `
-            <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="font-medium">${cat.name}</span>
-                  <span class="text-[var(--muted-foreground)]">${item.date}</span>
-                  <span class="px-1 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">${item.account}</span>
-                </div>
-                <p class="text-[var(--muted-foreground)] truncate mt-0.5">${escapeHtml(item.note)}</p>
-              </div>
-              <span class="font-semibold tabular-nums shrink-0 ${color}">${sign}${formatMoney(item.amount)}</span>
-            </div>
-          `;
-        }).join('') + (res.items.length > 50 ? `<p class="text-xs text-center text-[var(--muted-foreground)] py-2">仅预览前 50 笔，确认后将导入全部 ${res.items.length} 笔</p>` : '');
+        el('bill-preview-platform').textContent=res.platform+'账单';
+        el('bill-preview-summary').textContent='账单核对 · 原始 '+res.records.length+' 笔';
+        el('bill-net').textContent='预计入账 '+res.items.length+' 笔　支 '+formatMoney(res.expense)+' / 收 '+formatMoney(res.income);
+        const groups={all:'全部',...auditLabels};
+        const totals={all:res.records.length,...res.counts};
+        filter=totals[filter]?filter:(res.counts.review?'review':'all');
+        importState.filter=filter;
+        el('bill-groups').innerHTML=Object.keys(groups).filter(k=>totals[k]).map(k=>
+          `<button data-group="${k}" aria-pressed="${k===filter}">${groups[k]} ${totals[k]}</button>`).join('');
+        const records=res.records.filter(r=>filter==='all'||filter===r.group);
+        const pages=Math.ceil(records.length/25);
+        page=Math.max(0,Math.min(page,pages-1));importState.page=page;
+        const list=el('bill-preview-list');
+        list.innerHTML=records.slice(page*25,page*25+25).map(r=>{
+          const t=r.item;
+          const action=(a,v)=>`<button data-row="${r.row}" data-act="${a}">${v}</button>`;
+          let buttons='';
+          if(r.group==='review'){
+            if(!t.date) buttons+=action('date','补日期');
+            if(r.reason.startsWith('疑似重复'))buttons+=action('allow','确认是另一笔');
+            if(r.reason.startsWith('需补充')||r.reason.startsWith('退款金额异常'))buttons+=action('refund','填退款金额');
+            buttons+=action('skip','跳过');
+          } else if(r.group==='skip')buttons=action('undo','重新核对');
+          else if(r.group==='ready'||r.group==='partial')buttons=action('skip','不导入');
+          const detail=[r.raw,t.order?'单号 '+t.order:'',r.status].filter(Boolean).join(' · ');
+          return `<article><b>${escapeHtml(t.note)}</b>　${escapeHtml(r.dir)} ${escapeHtml(r.rawAmount)}
+            <small>${escapeHtml(detail)}</small><div>${auditLabels[r.group]} · ${escapeHtml(r.reason)}</div>${buttons}</article>`;
+        }).join('');
+        list.scrollTop=0;
+        el('bill-pages').innerHTML=pages>1?`<button data-step="-1" ${page?'':'disabled'}>上一页</button> ${page+1} / ${pages} <button data-step="1" ${page+1<pages?'':'disabled'}>下一页</button>`:'';
+        const btn=el('confirm-bill-import-btn');
+        btn.disabled=!res.items.length;
+        btn.textContent=res.items.length?'确认导入 '+res.items.length+' 笔'+res.platform+'账单':'没有可导入的记录';
+        el('bill-help').textContent=res.counts.review?'待确认记录不会入账，可先处理或跳过。':'部分退款按净额入账，重复、冲销和不计收支不入账。';
+        if(fresh) section.scrollIntoView({block:'start'});
       }
-
+      el('bill-preview-section').addEventListener('click',event=>{
+        const box=event.target.closest('button')?.dataset, res=importState.report;
+        if(!box||!res)return;
+        if(box.group)return renderBillPreview(res,box.group);
+        if(box.step)return renderBillPreview(res,importState.filter,importState.page+Number(box.step));
+        if(!box.act)return;
+        const r=res.records.find(x=>x.row===Number(box.row));
+        if(!r)return;
+        if(box.act==='date'){
+          const s=prompt('输入交易日期，例如 2026-12-01');if(!s)return;
+          const d=billDate(s);if(!d)return showToast('无效日期，请重新输入');
+          r.raw=d;r.item.date=d;
+        }else if(box.act==='refund'){
+          const s=prompt('原支出 '+formatMoney(r.gross/100)+'，请输入实际已退金额');if(!s)return;
+          const n=cents(s);if(!(n>0 && n<=r.gross))return showToast('退款金额须大于零且不超过原支出');
+          r.adjusted=n;
+        }else if(box.act==='allow')r.allow=true;
+        else r.skip=box.act==='skip';
+        renderBillPreview(reconcile(res),importState.filter,importState.page);
+      });
+      el('confirm-bill-import-btn').addEventListener('click',async()=>{
+        const res=importState.report;
+        if(!res?.items.length || writing)return;
+        if(res.counts.review && !confirm('还有 '+res.counts.review+' 笔待确认，本次不会入账。只导入已核对的 '+res.items.length+' 笔？'))return;
+        const id=crypto.randomUUID();
+        const batch={id,at:Date.now(),platform:res.platform,counts:res.counts,total:res.records.length,added:res.items.length,expense:res.expense,income:res.income};
+        batch.exceptions=res.records.filter(r=>r.group!=='ready').map(r=>[r.group,
+          [r.raw,r.item.note,r.dir,r.rawAmount,r.item.order?'单号 '+r.item.order:'',r.reason].filter(Boolean).join(' · ')]);
+        const rows=res.items.map(t=>({...t,batchId:id}));
+        if(!await commitLedger({...ledger(),transactions:state.transactions.concat(rows),batches:[batch,...state.batches]}))return;
+        const [y,m]=rows[0].date.split('-').map(Number);
+        state.year=y;state.month=m;
+        state.filterAccount=state.filterAccount===res.platform?res.platform:'all';
+        document.querySelectorAll('.acc-filter-pill').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.accFilter===state.filterAccount)));
+        state.searchQuery=el('search-input').value=el('pay-filter').value='';
+        el('clear-search-btn').classList.add('hidden');
+        document.querySelector('.filter-pill[data-filter="all"]').click();
+        closeImportSheet();
+        switchTab('list');
+        showToast('已导入 '+rows.length+' 笔 · 在「我的」查看核对记录');
+      });
       function decodeBillBuffer(buffer) {
         let text = new TextDecoder('utf-8').decode(buffer);
         if (text.includes('\uFFFD') || (!text.includes('交易时间') && !text.includes('收/支'))) {
@@ -2436,26 +2596,10 @@
           ? `交易时间,交易分类,交易对方,对方账号,商品说明,收/支,金额,收/付款方式,交易状态,交易订单号,商家订单号,备注\n${today} 12:18:00,餐饮美食,麦当劳,mcd@alipay.com,巨无霸套餐,支出,39.00,花呗,交易成功,20261221001,M001,\n${today} 08:45:10,交通出行,地铁出行,metro@alipay.com,地铁乘车,支出,5.00,余额宝,交易成功,20261221002,M002,\n${shiftDate(today, -1)} 19:30:00,理财收益,余额宝,yeb@alipay.com,每日收益发放,收入,6.85,余额宝,交易成功,20261220003,M003,`
           : `微信支付账单明细,,,,,,,,,\n交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号,商户单号,备注\n${today} 13:05:22,商户消费,瑞幸咖啡,生椰拿铁,支出,¥16.80,零钱,支付成功,420001,S001,\n${today} 18:20:11,扫二维码付款,盒马鲜生,生鲜水果蔬菜,支出,¥84.50,招商银行(1234),支付成功,420002,S002,\n${shiftDate(today, -1)} 10:00:00,微信红包,家人群,/,收入,¥200.00,零钱,已存入零钱,420003,S003,`;
         resetPreview();
-        renderBillPreview(parseBillCsvText(sampleCsv));
-      });
-
-      el('confirm-bill-import-btn').addEventListener('click', () => {
-        if (!importState.parsedItems.length) return;
-        const firstDate = importState.parsedItems[0].date;
-        state.transactions.push(...importState.parsedItems);
-        if (state.filterAccount !== 'all' && state.filterAccount !== importState.detectedPlatform) {
-          state.filterAccount = 'all';
-          document.querySelectorAll('.acc-filter-pill').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.accFilter === 'all')));
-        }
-        const [y, m] = firstDate.split('-').map(Number);
-        if (y && m) {
-          state.year = y;
-          state.month = m;
-        }
-        saveData();
-        closeImportSheet();
-        switchTab('list');
-        showToast(`成功导入 ${importState.parsedItems.length} 笔${importState.detectedPlatform}账单`);
+        const extra = isAlipay
+          ? `\n${today} 09:30:00,购物,示例商户,,日用品,支出,100.00,花呗,已部分退款20.00元,DEMO04,M004,\n${today} 11:00:00,其他,示例账户,,转账,不计收支,10,余额宝,交易成功,DEMO05,M005,\n日期待核对,餐饮美食,示例商户,,饮品,支出,5,花呗,交易成功,DEMO06,M006,`
+          : `\n${today} 09:30:00,商户消费,示例商户,日用品,支出,100.00,零钱,已部分退款20.00元,DEMO04,M004,\n${today} 11:00:00,转账,示例账户,/,不计收支,10,零钱,交易成功,DEMO05,M005,\n日期待核对,商户消费,示例商户,饮品,支出,5,零钱,支付成功,DEMO06,M006,`;
+        renderBillPreview(parseBillCsvText(sampleCsv+extra+'\n'+sampleCsv.split('\n').at(-1)));
       });
 
       // ---- Privacy & Security Lock Handlers ----
@@ -2600,6 +2744,8 @@
         lockSaltB64 = record.salt;
         state.budget = Number(data.budget) || 0;
         state.transactions = data.transactions;
+        state.batches=data.batches||[];
+        state.trash=recent(data.trash);
         el('unlock-pwd-input').value = '';
         authMessage('',true);
         syncAccess();
@@ -2640,6 +2786,9 @@
         lockCryptoKey = lockSaltB64 = null;
         state.transactions = [];
         state.budget = 0;
+        state.batches=[];state.trash=[];
+        el('batch-log').replaceChildren();el('trash-log').replaceChildren();
+        el('backup-secret').value=el('backup-repeat').value='';
         state.searchQuery = '';
         el('clear-search-btn').classList.add('hidden');
         state.expr = '0';
@@ -2719,7 +2868,7 @@
         await saveQueue;
         if (version !== sessionVersion || !lockCryptoKey) return;
         try {
-          localStorage.setItem(STORAGE_KEY,JSON.stringify({budget:state.budget,transactions:state.transactions}));
+          localStorage.setItem(STORAGE_KEY,JSON.stringify(ledger()));
         } catch { showToast('储存空间不足，未关闭密码锁'); return; }
         clearAccess();
         localStorage.removeItem(LOCK_KEY);
@@ -2738,9 +2887,8 @@
         localStorage.removeItem(LOCK_KEY);
         localStorage.removeItem(STORAGE_KEY);
         clearAccess();
-        const demo = createDemoData();
-        state.budget = demo.budget;
-        state.transactions = demo.transactions;
+        const demo = {budget:3500,transactions:[],batches:[],trash:[]};
+        Object.assign(state,demo);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
         el('lock-screen').classList.add('hidden');
         renderAll();
