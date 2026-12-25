@@ -468,6 +468,44 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
 #trend-chart-container rect,#annual-months-chart rect{cursor:pointer}
 .hide-values #transaction-groups .tabular-nums{font-size:0!important;color:transparent!important}
 .hide-values #transaction-groups .tabular-nums:after{content:'••••';font-size:15px;color:var(--muted-foreground)}
+</style><style>#app main :is(#view-stats,#view-book)>div:not(.sources):not(:first-child),#app .v-card,#app [data-panel],#sheet-panel,#import-sheet-backdrop>div{
+ background:linear-gradient(123deg,var(--mist),transparent 75%),var(--card);border:1px solid var(--border);box-shadow:inset 0 1px 1px var(--rim),0 6px 21px #360c2107;border-radius:23px}
+#app :is(#sheet-panel,#import-sheet-backdrop>div){border-radius:27px 27px 0 0;background:var(--pane);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px)}
+#lock-screen{background:radial-gradient(ellipse at 80% 5%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 55%),var(--background)}
+#app #plans{grid-column:1/-1;scroll-margin-top:14px}
+.plan-head,.plan-actions,#shortcuts{display:flex;align-items:center;gap:6px}
+.plan-head{justify-content:space-between}
+#plans button{width:auto;font-size:13px;padding:9px 12px}
+#plans .plan-actions{flex-wrap:wrap}
+#plans article{padding:10px 0;border-top:1px solid var(--border)}
+#plans article small{margin-bottom:10px}
+#plans .metric{justify-content:space-between;min-height:34px}
+#plan-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:13px}
+#plan-form label{display:grid;min-width:0;gap:5px}
+#plan-form :is(input,select){width:100%;min-width:0;background:var(--content);padding:10px 7px;border-radius:12px;font-size:16px}
+#plan-form .pair{grid-column:1/-1}
+#suggestions button{margin-top:8px;overflow-wrap:anywhere}
+#due-banner,#report21{width:100%;border-radius:16px;background:var(--content);font-size:14px;color:var(--primary);padding:13px;margin-top:10px;font-weight:600}
+#shortcuts{overflow:auto;scrollbar-width:none;padding:3px 0}
+#shortcuts button{white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;flex:none;padding:8px 12px;background:var(--content);color:var(--primary);border-radius:20px;font-size:13px}
+#shortcuts [data-shop]{background:transparent;border:1px solid var(--border);color:var(--foreground)}
+.shop-icon{background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--primary);width:30px;height:30px;line-height:30px;text-align:center;border-radius:11px;font-weight:600;font-size:14px}
+.shop-icon+svg,#app #detail-pane{display:none}
+@media(min-width:680px){
+#app #view-list{grid-template-columns:1.1fr 1fr;grid-template-rows:auto 1fr;align-items:start}
+#app #list-summary{grid-column:1/-1;position:static}
+#app #view-list .wine-card{padding:10px 22px 14px}
+#app #view-list .silk{height:190px}
+#app #transaction-groups{grid-column:1;grid-row:2}
+#app #detail-pane{display:block;grid-column:2;grid-row:2;position:sticky;top:0;max-height:calc(100dvh - 190px);overflow:auto}
+#app #detail-pane strong{font-size:28px;overflow-wrap:anywhere}
+#detail-pane h2{overflow-wrap:anywhere}
+#detail-pane .metric{justify-content:space-between;min-height:34px}
+#app #transaction-groups .chosen21{background:color-mix(in srgb,var(--accent) 8%,var(--background));border-radius:12px}
+#app .hide-values #detail-pane strong{font-size:0}
+#app .hide-values #detail-pane strong:after{content:'••••';font-size:24px}
+.hide-values #detail-pane .refund21{visibility:hidden}
+}
 </style></head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
   <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col bg-[var(--background)] relative border-x border-[var(--border)]">
@@ -548,10 +586,10 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           </div>
         </div>
 
-        <aside id="backup-hint" hidden><span>记得备份本机账单</span><button id="backup-go">去备份</button><button id="backup-later">明天提醒</button></aside>
+        <button id="due-banner" hidden></button><aside id="backup-hint" hidden><span>记得备份本机账单</span><button id="backup-go">去备份</button><button id="backup-later">明天提醒</button></aside>
         </div>
         <!-- Grouped Daily Transaction List -->
-        <div id="transaction-groups" class="space-y-3"></div>
+        <div id="transaction-groups" class="space-y-3"></div><aside class="v-card" id="detail-pane" hidden></aside>
       </section>
 
       <!-- TAB 2: 统计 -->
@@ -604,7 +642,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
                 <p id="annual-total-balance" class="text-sm font-bold tabular-nums mt-0.5">¥0.00</p>
               </div>
             </div>
-            <div id="annual-highlights" class="grid grid-cols-2 gap-2 text-xs"></div>
+            <button id="report21" type="button">保存年度报告长图 ↓</button><div id="annual-highlights" class="grid grid-cols-2 gap-2 text-xs"></div>
           </div>
 
           <!-- Multi-Year Comparison Card -->
@@ -662,7 +700,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
 <div class="pref-group">
 <button data-pref="audit"><i>✓</i>账单核对与历史<small id="status-audit"></small></button>
 <button data-pref="bin"><i>↶</i>最近删除<small id="status-trash"></small></button>
-<button data-pref="budget"><i>¥</i>月度预算<small>去账本</small></button>
+<button data-pref="plans"><i>↻</i>固定支出与订阅<small>去账本</small></button><button data-pref="budget"><i>¥</i>月度预算<small>去账本</small></button>
 <button data-pref="export"><i>⇩</i>导出与重置<small></small></button>
 </div>
 <h3>偏好与安全</h3>
@@ -719,7 +757,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           <h2>备份与恢复</h2>
           <div class="pref"><label for="remind-days">应用内备份提醒</label><select id="remind-days"><option value="1">每天</option><option value="7">每 7 天</option><option value="30">每 30 天</option><option value="0">关闭</option></select></div>
           <small id="last-backup"></small>
-          <p>备份含账单、预算和导入历史，不含回收站、访问密码和通行密钥。请妥善保管备份密码，遗失后无法找回。</p>
+          <p>备份含账单、预算、固定支出计划和导入历史，不含回收站、访问密码和通行密钥。请妥善保管备份密码，遗失后无法找回。</p>
           <input type="password" id="backup-secret" class="backup-field" autocomplete="off" placeholder="备份密码（导出至少 8 位）" aria-label="备份密码">
           <input type="password" id="backup-repeat" class="backup-field" autocomplete="off" placeholder="再次输入密码（仅导出时）" aria-label="确认备份密码">
           <div class="pair"><button id="export-json-btn" class="solid">生成加密备份</button><label class="action">恢复预览<input id="import-json-input" type="file" accept=".json,application/json" class="hidden"></label></div>
@@ -733,7 +771,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           </div>
           <div id="restore-box" hidden class="transfer">
             <h3>恢复预览</h3><div id="restore-text"></div><div id="restore-detail"></div>
-            <p>合并只新增记录，保留本机预算。覆盖会替换整个账本，原账本在最近删除中保留 30 天。</p>
+            <p>合并只新增记录，保留本机预算。覆盖会替换整个账本及计划（旧版备份不含计划），原账本在最近删除中保留 30 天。</p>
             <button class="solid" id="merge-backup"></button>
             <div class="pair"><button id="replace-backup" class="danger">覆盖恢复</button><button id="cancel-preview">取消</button></div>
           </div>
@@ -816,6 +854,24 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           </div>
         </div>
 
+<section id="plans" class="v-card">
+<div class="plan-head"><h2>固定支出与订阅</h2><button id="plan-add" class="solid">＋ 新增</button></div>
+<p id="plan-summary"></p>
+<form id="plan-form" hidden>
+<label>名称<input required id="plan-name" maxlength="40" placeholder="如 房租、音乐会员"></label>
+<label>金额（元）<input required id="plan-amount" type="number" inputmode="decimal" min="0.01" max="99999999" step="0.01"></label>
+<label>类型<select id="plan-kind"><option>订阅</option><option>固定支出</option></select></label>
+<label>周期<select id="plan-cycle"><option value="1">每月</option><option value="3">每季度</option><option value="12">每年</option></select></label>
+<label>下次扣款<input required id="plan-next" type="date" min="1900-01-01" max="9998-12-31"></label>
+<label>提前提醒<select id="plan-lead"><option value="0">当天</option><option value="1">提前 1 天</option><option value="3" selected>提前 3 天</option><option value="7">提前 7 天</option></select></label>
+<label>分类<select id="plan-cat"></select></label>
+<label>付款账户<select id="plan-account"></select></label>
+<label>账单来源<select id="plan-source"><option value="">按账户</option><option>支付宝</option><option>微信</option></select></label>
+<div class="pair"><button type="button" id="plan-cancel">取消</button><button class="solid">保存计划</button></div>
+</form>
+<div id="plan-rows"></div><div id="suggestions"></div>
+<small>打开轻账时在应用内提醒。确认后才记账，不会发起扣款。月末遇短月按最后一天计算。</small>
+</section>
       </section>
     </main>
 
@@ -882,7 +938,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         </div>
 
         <!-- Category Grid -->
-        <div id="category-grid" class="grid grid-cols-5 gap-2"></div>
+        <div id="shortcuts" hidden></div><div id="category-grid" class="grid grid-cols-5 gap-2"></div>
 
         <!-- Meta Row: Date, Account, Note -->
         <div class="grid grid-cols-2 gap-2 text-xs">
@@ -1140,7 +1196,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed.transactions)) {
-              return { budget: Number(parsed.budget ?? 3500), transactions: parsed.transactions, batches:parsed.batches||[], trash:recent(parsed.trash) };
+              return { budget: Number(parsed.budget ?? 3500), transactions: parsed.transactions,plans:parsed.plans||[], batches:parsed.batches||[], trash:recent(parsed.trash) };
             }
           }
         } catch (e) {}
@@ -1182,7 +1238,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
 
       const now = new Date();
       const state = {
-        batches:[],trash:[],...loadState(),
+        plans:[],batches:[],trash:[],...loadState(),
         year: now.getFullYear(),
         month: now.getMonth() + 1,
         activeTab: 'list',
@@ -1260,6 +1316,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           return (t.order || '').toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q) || cat.name.includes(q) || (t.account || '').toLowerCase().includes(q) || (t.source || '').toLowerCase().includes(q);
         });
 
+        if(!filtered.length)pane(filtered);
         const narrowed=state.filterAccount!=='all'||q||payFilter||state.filterType!=='all';
         el('balance-title').textContent=narrowed?'筛选支出'+(state.filterAccount==='all'?'':' · '+state.filterAccount):'本月支出';
         const fullExpense=monthTxs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
@@ -1329,7 +1386,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
                     <button type="button" data-edit-id="${escapeHtml(item.id)}" class="tx-row w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left hover:bg-[var(--content)]/50 transition-colors">
                       <div class="flex items-center gap-3 min-w-0">
                         <div class="w-9 h-9 rounded-xl bg-[var(--content)] border border-[var(--border)] flex items-center justify-center shrink-0 text-[var(--foreground)]">
-                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${cat.icon}</svg>
+                          ${markShop(item)}<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${cat.icon}</svg>
                         </div>
                         <div class="min-w-0">
                           <div class="truncate font-medium">${escapeHtml(item.note || cat.name)}</div>
@@ -1345,8 +1402,12 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           `;
         }
         container.innerHTML = html;
+        pane(filtered);
         container.querySelectorAll('.tx-row').forEach(btn => {
-          btn.addEventListener('click', () => openEditSheet(btn.dataset.editId));
+          btn.addEventListener('click', () => {
+            if(window.matchMedia?.('(min-width:680px)').matches){selectedRow=btn.dataset.editId;pane(filtered)}
+            else openEditSheet(btn.dataset.editId);
+          });
         });
       }
 
@@ -1495,6 +1556,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         el('status-trash').textContent=recent(state.trash).reduce((n,t)=>n+t.rows.length,0)+' 笔';
       }
       function openPref(k){
+        if(k==='plans'){goPlans();return}
         if(k==='budget'){switchTab('book');el('budget-input').focus();return}
         if(k!=='vault')clearTransfer();
         if(k!=='lock'){if(typeof cancelBinding==='function')cancelBinding();el('new-lock-pwd').value=el('verify-password').value='';}
@@ -1786,7 +1848,183 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         el('account-breakdown').innerHTML = accHtml;
       }
 
+      const plans=()=>state.plans||[];
+      let planDraft=null, selectedRow=null;
+      function nextCycle(p){
+        const [y,m]=p.next.split('-').map(Number);
+        const end=new Date(y,m+p.cycle,0);
+        return [end.getFullYear(),String(end.getMonth()+1).padStart(2,'0'),String(Math.min(p.day,end.getDate())).padStart(2,'0')].join('-');
+      }
+      function duePlans(){
+        return plans().filter(p=>!p.paused&&p.next<=shiftDate(todayStr(),p.lead));
+      }
+      function dueBanner(){
+        const list=duePlans(),b=el('due-banner');
+        b.hidden=!list.length;
+        b.textContent='固定支出 · '+list.length+' 项到期或临近　查看 ›';
+      }
+      function goPlans(){switchTab('book');el('plans').scrollIntoView({block:'start'});}
+      el('due-banner').onclick=goPlans;
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden){dueBanner();if(state.activeTab==='book')renderPlans()}});
+      function planSuggestions(){
+        const groups=new Map(),known=new Set(plans().map(p=>merchantKey(p.name)));
+        for(const t of state.transactions){
+          const name=merchantKey(t.note);
+          if(t.type!=='expense'||name.length<2||known.has(name)||t.date>todayStr())continue;
+          const k=name+'|'+t.amount;
+          if(!groups.has(k))groups.set(k,[]);
+          groups.get(k).push(t);
+        }
+        const out=[];
+        for(const rows of groups.values()){
+          if(rows.length<2)continue;
+          rows.sort((a,b)=>b.date.localeCompare(a.date));
+          const [a,b]=rows,delta=(Date.parse(a.date)-Date.parse(b.date))/86400000;
+          if(delta<26||delta>35||a.date<shiftDate(todayStr(),-60)||a.date.slice(0,7)===b.date.slice(0,7))continue;
+          const day=Math.max(+a.date.slice(-2),+b.date.slice(-2));
+          const next=nextCycle({next:a.date,day,cycle:1});
+          out.push({name:a.note.slice(0,40),amount:a.amount,next,day,account:a.account,category:a.category,source:['支付宝','微信'].includes(annualSource(a))?annualSource(a):''});
+        }
+        return out.slice(0,4);
+      }
+      function planEditor(p={}){
+        if(planDraft&&!confirm('放弃当前编辑内容？'))return;
+        planDraft=p;
+        el('plan-cat').innerHTML=CATEGORIES.expense.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
+        el('plan-account').innerHTML=ACCOUNTS.map(a=>'<option>'+a+'</option>').join('');
+        const values={name:p.name||'',amount:p.amount||'',kind:p.kind||'订阅',cycle:p.cycle||1,next:p.next||todayStr(),lead:p.lead??3,cat:p.category||'fun',account:p.account||'微信',source:p.source||''};
+        for(const [k,v] of Object.entries(values))el('plan-'+k).value=v;
+        el('plan-form').hidden=false;el('plans').scrollIntoView({block:'start'});
+      }
+      function closePlan(){planDraft=null;el('plan-form').hidden=true;el('plan-form').reset?.()}
+      el('plan-add').onclick=()=>planEditor();
+      el('plan-cancel').onclick=closePlan;
+      el('plan-form').onsubmit=async e=>{
+        e.preventDefault();if(!planDraft||writing)return;
+        const get=k=>el('plan-'+k).value;
+        const p={id:planDraft.id||crypto.randomUUID(),name:get('name').trim(),amount:+get('amount'),kind:get('kind'),next:get('next'),cycle:+get('cycle'),lead:+get('lead'),day:planDraft.next===get('next')?planDraft.day:+get('next').slice(-2),category:get('cat'),account:get('account'),source:get('source'),paused:!!planDraft.paused};
+        if(!p.name||!validPlan(p))return showToast('请检查名称、日期与金额');
+        if(plans().some(x=>x.id!==p.id&&merchantKey(x.name)===merchantKey(p.name)&&x.amount===p.amount&&p.cycle===x.cycle))return showToast('已有相同名称、金额和周期的计划');
+        if(await commitLedger({...ledger(),plans:[...plans().filter(x=>x.id!==p.id),p]})){closePlan();renderAll();showToast('计划已保存')}
+      };
+      function validPlan(p){
+        return !!p&&typeof p.id==='string'&&!!p.id&&typeof p.name==='string'&&p.name.length>0&&p.name.length<=40&&typeof p.next==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.next)&&billDate(p.next)===p.next&&[1,3,12].includes(p.cycle)&&[0,1,3,7].includes(p.lead)&&Number.isInteger(p.day)&&p.day>=1&&p.day<=31&&Number.isFinite(p.amount)&&p.amount>0&&p.amount<=99999999&&['订阅','固定支出'].includes(p.kind)&&ACCOUNTS.includes(p.account)&&['','微信','支付宝'].includes(p.source)&&CATEGORIES.expense.some(c=>c.id===p.category)&&typeof p.paused==='boolean';
+      }
+      function renderPlans(){
+        const list=plans().slice().sort((a,b)=>Number(a.paused)-Number(b.paused)||a.next.localeCompare(b.next));
+        const active=list.filter(p=>!p.paused);
+        const annual=a=>formatMoney(a.reduce((v,p)=>v+Math.round(p.amount*100)*(12/p.cycle),0)/100);
+        el('plan-summary').textContent=list.length?'启用 '+active.length+' 项 · 折算全年 '+annual(active)+'，其中订阅 '+annual(active.filter(p=>p.kind==='订阅')):'添加房租、会员等周期性支出，集中查看下次扣款。';
+        const due=new Set(duePlans());
+        el('plan-rows').innerHTML=list.map((p,i)=>'<article><div class="metric"><span>'+escapeHtml(p.name)+'</span><b>'+formatMoney(p.amount)+'</b></div><small>'+(p.paused?'已暂停':(due.has(p)?'待核对 · ':'')+p.next)+' · '+p.kind+' · '+({1:'每月',3:'每季度',12:'每年'})[p.cycle]+' · '+p.account+'</small><div class="plan-actions">'+
+          (p.paused?['恢复','编辑','移除']:['记一笔','跳过本期','编辑','暂停','移除']).map(a=>'<button data-p="'+i+'">'+a+'</button>').join('')+'</div></article>').join('');
+        el('plan-rows').onclick=async e=>{
+          const b=e.target.closest('[data-p]');if(!b||writing)return;
+          const p=list[+b.dataset.p],act=b.textContent;
+          if(act==='编辑')return planEditor(p);
+          if(planDraft)return showToast('请先完成或取消编辑');
+          let next=plans().map(x=>x===p?{...x,paused:act==='暂停'}:x),tx=state.transactions;
+          if(act==='移除'){
+            if(!confirm('移除计划？已记录的账单将保留。'))return;
+            next=plans().filter(x=>x!==p);
+          }else if(act==='记一笔'||act==='跳过本期'){
+            if(act==='记一笔'){
+              if(p.next>todayStr())return showToast('尚未到扣款日，提前扣款可先编辑日期');
+              const hit=tx.some(t=>t.type==='expense'&&t.amount===p.amount&&t.date===p.next);
+              if(!confirm((hit?'当天已有同额支出，如已入账请取消并跳过本期。仍要新增？\n':'')+p.next+' · '+p.name+' · '+formatMoney(p.amount)+'，确认已付款并记账？'))return;
+              tx=tx.concat({id:crypto.randomUUID(),date:p.next,amount:p.amount,type:'expense',category:p.category,note:p.name,account:p.account,...(p.source?{source:p.source+'账单'}:{})});
+            }else if(!confirm('跳过 '+p.next+' 这一期，不新增账单？'))return;
+            next=plans().map(x=>x===p?{...x,next:nextCycle(p)}:x);
+          }
+          if(await commitLedger({...ledger(),plans:next,transactions:tx})){renderAll();showToast(act==='记一笔'?'已记账并更新扣款日':'计划已更新')}
+        };
+        const hints=planSuggestions();
+        el('suggestions').innerHTML=hints.length?'<small>可能的月度支出 · 同名同额，间隔 26 至 35 天</small>'+hints.map((p,i)=>'<button data-hint="'+i+'">＋ '+escapeHtml(p.name)+' · '+formatMoney(p.amount)+'</button>').join(''):'';
+        el('suggestions').onclick=e=>{const b=e.target.closest('[data-hint]');if(b)planEditor(hints[+b.dataset.hint])};
+      }
+      function frequent(rows,key){
+        const counts=new Map();
+        for(const t of rows){const k=key(t);if(k)counts.set(k,(counts.get(k)||0)+1)}
+        return [...counts].sort((a,b)=>b[1]-a[1]);
+      }
+      function shortcuts(){
+        const area=el('shortcuts');
+        area.hidden=!!state.editingId||fromImage;
+        if(area.hidden){area.replaceChildren();area.onclick=null;return}
+        const rows=state.transactions.filter(t=>t.type===state.entryType).sort((a,b)=>b.date.localeCompare(a.date));
+        const cats=frequent(rows,t=>t.category).slice(0,3);
+        const names=[...new Set(rows.map(t=>t.note).filter(Boolean))].slice(0,6);
+        area.hidden=!cats.length;
+        area.innerHTML=cats.map(([id],i)=>'<button data-quick="'+i+'">'+getCategoryMeta(state.entryType,id).name+'</button>').join('')+names.map((v,i)=>'<button data-shop="'+i+'">'+escapeHtml(v)+'</button>').join('');
+        area.onclick=e=>{
+          const b=e.target.closest('button');if(!b)return;
+          if(b.dataset.shop!=null){
+            const t=rows.find(t=>t.note===names[+b.dataset.shop]);
+            el('entry-note').value=t.note.slice(0,40);el('entry-account').value=t.account;
+            el('source-editor').classList.remove('hidden');el('auto-platform').hidden=false;
+            el('entry-source').value=t.source&&annualSource(t)!=='其他'?annualSource(t)+'账单':'';
+            state.entryCategory=t.category;
+          }else state.entryCategory=cats[+b.dataset.quick][0];
+          renderCategoryGrid();
+        };
+      }
+      function markShop(t){
+        const n=(t.note||'').trim();
+        return n&&t.type==='expense'&&!/转账|红包|还款/.test(n)?'<span class="shop-icon" aria-hidden="true">'+escapeHtml(Array.from(n)[0].toUpperCase())+'</span>':'';
+      }
+      function pane(rows){
+        const box=el('detail-pane');
+        const t=rows.find(r=>r.id===selectedRow)||rows[0];
+        box.hidden=!t;
+        if(!t){box.replaceChildren();box.onclick=null;return}
+        selectedRow=t.id;
+        const cat=getCategoryMeta(t.type,t.category).name;
+        box.innerHTML='<small>账单详情</small><h2>'+escapeHtml(t.note||cat)+'</h2><strong>'+(t.type==='expense'?'−':'+')+formatMoney(t.amount)+'</strong>'+
+        [['日期',t.date+' '+(t.time||'')],['分类',cat],['来源',annualSource(t)],['付款账户',t.account],...(t.refunded?[['已退款',formatMoney(t.refunded)]]:[])].map(([a,b])=>'<div class="metric '+(a==='已退款'?'refund21':'')+'">'+a+'<span>'+escapeHtml(b)+'</span></div>').join('')+
+        '<div class="pair"><button class="solid" data-edit>编辑</button><button data-copy>复制</button></div>';
+        box.onclick=e=>{if(e.target.closest('[data-edit]'))openEditSheet(t.id);if(e.target.closest('[data-copy]'))copyEntry(t.id)};
+        el('transaction-groups').querySelectorAll('.tx-row').forEach(b=>b.classList.toggle('chosen21',b.dataset.editId===selectedRow));
+      }
+      function report21(){
+        const year=state.year,platform=state.annualPlatform;
+        const rows=state.transactions.filter(t=>t.date.startsWith(year+'-')&&(platform==='全部'||annualSource(t)===platform));
+        const exp=rows.filter(t=>t.type==='expense');
+        const sum=a=>a.reduce((s,t)=>s+Math.round(t.amount*100),0)/100;
+        const out=sum(exp),inc=sum(rows.filter(t=>t.type==='income'));
+        const months=Array.from({length:12},(_,i)=>sum(exp.filter(t=>+t.date.slice(5,7)===i+1)));
+        const peak=Math.max(...months),most=frequent(exp,t=>t.note?.trim())[0];
+        const categories=CATEGORIES.expense.map(c=>[c.name,sum(exp.filter(t=>t.category===c.id))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+        const canvas=document.createElement('canvas');canvas.width=1080;const gap=(5-Math.max(1,Math.min(categories.length,5)))*72;canvas.height=1960-gap;
+        const g=canvas.getContext('2d');const wine='#771b38',ink='#25161a',muted='#826971';
+        function label(txt,x,y,size,color=ink,weight=500,right=false,max=906){
+          g.fillStyle=color;g.font=weight+' '+size+'px system-ui, sans-serif';g.textAlign=right?'right':'left';g.fillText(String(txt),x,y,max)
+        }
+        g.fillStyle='#fcf8f6';g.fillRect(0,0,1080,1960);
+        const grad=g.createLinearGradient(0,0,1080,520);grad.addColorStop(0,'#461426');grad.addColorStop(.68,wine);grad.addColorStop(1,'#ae5268');
+        g.fillStyle=grad;g.fillRect(0,0,1080,526);
+        label('轻账   /   '+year+' 年度报告',76,100,42,'white',650);label(platform+' · '+rows.length+' 笔',1004,100,31,'#ffe3e7',500,true,355);
+        label('全年支出',76,206,34,'#ffe1e5');label(formatMoney(out),76,320,96,'white',650);
+        [['收入',formatMoney(inc)],['结余',formatMoney(inc-out)],['储蓄率',inc?((inc-out)*100/inc).toFixed(1)+'%':'—']].forEach(([k,v],i)=>{label(k,76+i*335,405,29,'#ffe1e5');label(v,76+i*335,463,40,'white',600,false,286)});
+        label('月度支出',76,623,40,ink,650);
+        label(peak?'最高  '+(months.indexOf(peak)+1)+' 月 · '+formatMoney(peak):'暂无支出',1004,623,30,wine,550,true,610);
+        months.forEach((v,i)=>{const h=peak?Math.round(198*v/peak):0;g.fillStyle=v===peak?wine:'#c58b9a';g.fillRect(88+i*78,891-h,44,h);label(i+1,91+i*78,943,26,muted)});
+        label('支出分类   /   TOP 5',76,1050,38,ink,650);
+        categories.slice(0,5).forEach(([name,v],i)=>{const y=1128+i*72;label(name,76,y,31);g.fillStyle='#eee0e3';g.fillRect(218,y-22,375,18);g.fillStyle=wine;g.fillRect(218,y-22,375*v/out,18);label(formatMoney(v)+'   '+(v*100/out).toFixed(1)+'%',1004,y,30,wine,550,true,370)});
+        if(!categories.length)label('暂无支出记录',76,1128,31,muted);
+        g.translate(0,-gap);
+        label('来源占比',76,1554,38,ink,650);
+        ['微信','支付宝','其他'].forEach((n,i)=>{const v=sum(exp.filter(t=>annualSource(t)===n));label(n+'  '+(out?v*100/out:0).toFixed(1)+'%',76+i*320,1628,30,muted);label(formatMoney(v),76+i*320,1688,38,wine,600,false,285)});
+        label('最常出现的支出备注',76,1792,29,muted);
+        label(most?Array.from(most[0]).slice(0,20).join('')+'  ·  '+most[1]+' 次':'暂无备注',76,1855,39,ink,600);
+        label('仅统计已记录账单     /     生成于 '+todayStr(),76,1924,25,muted);
+        const version=sessionVersion;
+        canvas.toBlob(blob=>{if(version===sessionVersion&&blob)downloadBlob(blob,'轻账-'+year+'-'+platform+'-年度报告.png')},'image/png');
+      }
+      el('report21').onclick=()=>{if(confirm('保存年度报告长图？图片含收支金额和高频支出备注，请注意隐私。'))report21()};
+
       function renderAll() {
+        dueBanner();
+        if(state.activeTab==='book')renderPlans();
         updateReminder();
         renderHeader();
         updateLockUI();
@@ -1797,6 +2035,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
       }
 
       function switchTab(tab) {
+        if(state.activeTab==='book'&&tab!=='book')closePlan();
         if(state.activeTab==='settings' && tab!=='settings')clearTransfer();
         cancelGesture();closeActions();
         if(tab==='settings'||state.activeTab==='settings')openPref('');
@@ -1844,7 +2083,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         if (!list.some(c => c.id === state.entryCategory)) {
           state.entryCategory = list[0].id;
         }
-        renderCategoryGrid();
+        renderCategoryGrid();shortcuts();
       }
 
       function evaluateExpr(expr) {
@@ -2183,6 +2422,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         finishScan();
         el('receipt-preview').hidden=true;el('receipt-preview').width=0;
         fromImage = false;
+        el('shortcuts').replaceChildren();el('shortcuts').onclick=null;
         el('sheet-backdrop').classList.add('hidden');
       }
 
@@ -2428,7 +2668,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
       });
 
       function ledger(){
-        return {budget:state.budget,transactions:state.transactions,batches:state.batches,trash:recent(state.trash)};
+        return {plans:plans(),budget:state.budget,transactions:state.transactions,batches:state.batches,trash:recent(state.trash)};
       }
       function recent(list){
         return (Array.isArray(list)?list:[]).filter(x=>x?.at>Date.now()-30*86400000 && Array.isArray(x.rows));
@@ -2448,7 +2688,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
       function recycle(next,reason,rows,full=false){
         if(!rows.length && !full)return next;
         const entry={at:Date.now(),reason,rows};
-        if(full)Object.assign(entry,{budget:state.budget,batches:state.batches});
+        if(full)Object.assign(entry,{plans:plans(),budget:state.budget,batches:state.batches});
         return {...next,trash:[entry,...recent(state.trash)]};
       }
       function renderRecords(){
@@ -2497,7 +2737,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           if(!confirm('永久删除这组 '+r.rows.length+' 笔记录？此操作无法撤回。'))return;
         }else if(r.batches){
           if(!confirm('恢复当时的完整账本？当前账本会移入最近删除。'))return;
-          next=recycle({...next,transactions:r.rows,budget:r.budget,batches:r.batches},'恢复前账本',state.transactions,true);
+          next=recycle({...next,transactions:r.rows,budget:r.budget,batches:r.batches,plans:r.plans||[]},'恢复前账本',state.transactions,true);
           next.trash=next.trash.filter(x=>x!==r);
         }else{
           const ids=new Set(state.transactions.map(t=>t.id));
@@ -2510,14 +2750,15 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
       };
       async function replaceLedger(data,reason){
         if(!confirm(reason+'将用 '+data.transactions.length+' 笔替换当前 '+state.transactions.length+' 笔。当前账本移入最近删除，保留 30 天。继续？'))return;
-        if(await commitLedger(recycle({transactions:data.transactions,budget:data.budget,batches:data.batches||[]},reason+'前账本',state.transactions,true))){
+        if(await commitLedger(recycle({plans:data.plans||[],transactions:data.transactions,budget:data.budget,batches:data.batches||[]},reason+'前账本',state.transactions,true))){
           renderAll();showToast('已完成，可在最近删除中恢复');return true;
         }
       }
-      el('clear-all-btn').onclick=()=>replaceLedger({transactions:[],budget:state.budget},'清空账单');
+      el('clear-all-btn').onclick=()=>replaceLedger({transactions:[],plans:plans(),budget:state.budget},'清空账单');
       el('reset-demo-btn').onclick=()=>replaceLedger(createDemoData(),'恢复示例');
       function checkBackup(data){
         if(!Array.isArray(data?.transactions)||!Number.isFinite(data.budget)||data.budget<0)throw Error();
+        if(data.plans!==undefined&&(!Array.isArray(data.plans)||!data.plans.every(validPlan)||new Set(data.plans.map(p=>p.id)).size!==data.plans.length))throw Error();
         const seen=new Set();
         for(const t of data.transactions){
           if(!t||typeof t.id!=='string'||!t.id||seen.has(t.id)||!['expense','income'].includes(t.type)||
@@ -2537,8 +2778,8 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
       async function secureExport(password){
         const salt=randomBytes(16);
         const key=await deriveAesKey(password,salt,false,600000);
-        const {budget,transactions,batches}=ledger();
-        return {format:'qingzhang-14',...JSON.parse(await encryptPayload({budget,transactions,batches},key,toBase64(salt)))};
+        const {budget,transactions,batches,plans}=ledger();
+        return {format:'qingzhang-14',...JSON.parse(await encryptPayload({budget,transactions,batches,plans},key,toBase64(salt)))};
       }
       async function readBackup(data,password){
         if(data?.format==='qingzhang-14'){
@@ -2564,7 +2805,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         el('last-backup').textContent=last?'上次确认保存 · '+new Date(last).toLocaleDateString('zh-CN'):'尚未确认保存过备份';
         preferenceSummary();
         const due=days>0 && Date.now()>=last+days*86400000 && Date.now()>=Number(localStorage.getItem(laterKey));
-        el('backup-hint').hidden=!due||!state.transactions.length||state.activeTab!=='list'||(hasLockEnabled()&&!lockCryptoKey);
+        el('backup-hint').hidden=!due||(!state.transactions.length&&!plans().length)||state.activeTab!=='list'||(hasLockEnabled()&&!lockCryptoKey);
       }
       el('remind-days').onchange=e=>{
         localStorage.setItem(reminderKey,e.target.value);
@@ -2614,6 +2855,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
       }
       function displayPreview(data){
         const plan=mergePlan(data);
+        plan.newPlans=(data.plans||[]).filter(p=>!plans().some(q=>p.id===q.id||(p.name===q.name&&q.amount===p.amount&&p.cycle===q.cycle)));
         preview={data,plan,base:state.transactions,stamp:JSON.stringify(ledger())};
         const dates=data.transactions.map(t=>t.date).sort();
         const total=type=>formatMoney(data.transactions.reduce((n,t)=>n+(t.type===type?Math.round(100*t.amount):0),0)/100);
@@ -2621,6 +2863,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           '备份 '+dates.length+' 笔 · 本机 '+state.transactions.length+' 笔',
           dates.length?dates[0]+' 至 '+dates.at(-1):'空账本',
           '收入 '+total('income')+'　支出 '+total('expense'),
+          '固定支出与订阅 '+(data.plans||[]).length+' 项 · 合并新增 '+plan.newPlans.length+' 项，已有计划保留本机版本',
           '预算 '+formatMoney(data.budget)+' · 导入批次 '+(data.batches||[]).length,
           '可新增 '+plan.added.length+' · 重复 '+plan.duplicate+' · 冲突 '+plan.conflicts.length+' · 疑似重复 '+plan.uncertain.length
         ].join('\n');
@@ -2632,8 +2875,8 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           body.textContent=rows.map(t=>t.date+'  '+(t.note||t.account)+'  '+(t.type==='expense'?'−':'+')+formatMoney(t.amount)).join('\n');
           box.append(cap,body);detail.append(box);
         }
-        el('merge-backup').disabled=!plan.added.length;
-        el('merge-backup').textContent='合并新增 '+plan.added.length+' 笔';
+        el('merge-backup').disabled=!plan.added.length&&!plan.newPlans.length;
+        el('merge-backup').textContent='合并新增 '+plan.added.length+' 笔、'+plan.newPlans.length+' 项计划';
         el('restore-box').hidden=false;
         el('restore-box').scrollIntoView({block:'nearest'});
       }
@@ -2645,11 +2888,11 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           if(await replaceLedger(data,'覆盖恢复'))clearTransfer();
           return;
         }
-        if(!plan.added.length||!confirm('新增 '+plan.added.length+' 笔，跳过重复、冲突和疑似重复记录。保留本机预算和原有账单，确认合并？'))return;
+        if((!plan.added.length&&!plan.newPlans.length)||!confirm('新增 '+plan.newPlans.length+' 项计划及 '+plan.added.length+' 笔，跳过重复、冲突和疑似重复记录。保留本机预算和原有账单，确认合并？'))return;
         const used=new Set(plan.added.map(t=>t.batchId).filter(Boolean)),known=new Set(state.batches.map(b=>b.id));
         const batches=(data.batches||[]).filter(b=>used.has(b.id)&&!known.has(b.id));
-        if(await commitLedger({...ledger(),transactions:state.transactions.concat(plan.added),batches:[...state.batches,...batches].sort((a,b)=>b.at-a.at)})){
-          clearTransfer();renderAll();showToast('已合并 '+plan.added.length+' 笔');
+        if(await commitLedger({...ledger(),plans:plans().concat(plan.newPlans),transactions:state.transactions.concat(plan.added),batches:[...state.batches,...batches].sort((a,b)=>b.at-a.at)})){
+          clearTransfer();renderAll();showToast('已合并 '+plan.added.length+' 笔、'+plan.newPlans.length+' 项计划');
         }
       }
       el('merge-backup').onclick=()=>applyBackup(false);
@@ -3533,7 +3776,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         lockSaltB64 = record.salt;
         state.budget = Number(data.budget) || 0;
         state.transactions = data.transactions;
-        state.batches=data.batches||[];
+        state.plans=data.plans||[];state.batches=data.batches||[];
         state.trash=recent(data.trash);
         el('unlock-pwd-input').value = '';
         authMessage('',true);
@@ -3575,6 +3818,8 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         lockCryptoKey = lockSaltB64 = null;
         state.transactions = [];
         state.budget = 0;
+        state.plans=[];closePlan();selectedRow=null;
+        for(const k of ['plan-rows','suggestions','detail-pane']){el(k).replaceChildren();el(k).onclick=null}
         state.batches=[];state.trash=[];clearTransfer();cancelGesture();
         el('batch-log').replaceChildren();el('trash-log').replaceChildren();
         el('backup-secret').value=el('backup-repeat').value='';
@@ -3620,7 +3865,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         if(e.key===STORAGE_KEY&&!hasLockEnabled()&&disk()!==baseline){
           if(writing||!el('sheet-backdrop').classList.contains('hidden')||state.activeTab==='book'||importState.report||state.activeTab==='settings')return stale();
           const updated=loadState();
-          Object.assign(state,{batches:[],trash:[]},updated);baseline=disk();renderAll();showToast('已同步其他窗口的账单');return;
+          Object.assign(state,{plans:[],batches:[],trash:[]},updated);baseline=disk();renderAll();showToast('已同步其他窗口的账单');return;
         }
         if (e.key === PASS_KEY || e.key === DELAY_KEY) syncAccess();
         if (e.key === LOCK_KEY || e.key === null) {
@@ -3684,7 +3929,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         localStorage.removeItem(LOCK_KEY);
         localStorage.removeItem(STORAGE_KEY);
         clearAccess();
-        const demo = {budget:3500,transactions:[],batches:[],trash:[]};
+        const demo = {budget:3500,transactions:[],plans:[],batches:[],trash:[]};
         Object.assign(state,demo);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));baseline=disk();
         el('lock-screen').classList.add('hidden');
