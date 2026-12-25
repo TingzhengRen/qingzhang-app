@@ -493,11 +493,16 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
 .shop-icon+svg,#app #detail-pane{display:none}
 @media(min-width:680px){
 #app #view-list{grid-template-columns:1.1fr 1fr;grid-template-rows:auto 1fr;align-items:start}
-#app #list-summary{grid-column:1/-1;position:static}
+#app main:has(#view-list:not(.hidden)){-webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}
+#app #list-summary{grid-column:1/-1;position:relative;clip-path:inset(-25px -24px 0)}
 #app #view-list .wine-card{padding:10px 22px 14px}
 #app #view-list .silk{height:190px}
-#app #transaction-groups{grid-column:1;grid-row:2}
-#app #detail-pane{display:block;grid-column:2;grid-row:2;position:sticky;top:0;max-height:calc(100dvh - 190px);overflow:auto}
+#app #transaction-groups{grid-column:1;grid-row:2;border-radius:23px;overflow:hidden;background:var(--card);border:1px solid var(--border);padding:4px 12px 12px;box-shadow:inset 0 1px 1px var(--rim),0 6px 21px #360c2107}
+#app #transaction-groups .line-item{border-radius:14px}
+#app #transaction-groups .tx-row{background:var(--card);border-radius:14px;padding-inline:8px}
+#app #transaction-groups .line-item+.line-item:before{left:48px;right:8px}
+#app #transaction-groups>div:has(.tx-row)>div:first-child{padding-inline:8px}
+#app #detail-pane{display:block;grid-column:2;grid-row:2;position:sticky;top:10px;max-height:calc(100dvh - 195px);overflow:auto}
 #app #detail-pane strong{font-size:28px;overflow-wrap:anywhere}
 #detail-pane h2{overflow-wrap:anywhere}
 #detail-pane .metric{justify-content:space-between;min-height:34px}
