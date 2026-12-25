@@ -258,12 +258,12 @@
     .contours {position:absolute;right:0;top:0;width:43%;opacity:.32;z-index:-1}
     #balance-eye {display:flex;align-items:center;gap:9px;font-size:15px;font-weight:500;min-height:32px}
     #balance-eye[aria-pressed=false] .slash {display:none}
-    #summary-balance {font-weight:650;letter-spacing:-.028em;line-height:1.23;margin:3px 0 17px;font-size:39px}
+    #summary-expense {font-weight:650;letter-spacing:-.028em;line-height:1.23;margin:3px 0 17px;font-size:39px}
     .totals {display:grid;grid-template-columns:1fr 1fr;font-size:13px;line-height:1.25}
     .totals>div+div {border-left:1px solid #ffffff60;padding-left:12%}
     .totals strong {display:block;font-size:20px;margin-top:5px;font-weight:600;letter-spacing:-.015em}
-    .masked :is(#summary-balance,strong) {position:relative;color:transparent;user-select:none}
-    .masked :is(#summary-balance,strong)::after {content:"••••";position:absolute;left:0;color:white;letter-spacing:.09em}
+    .masked :is(#summary-expense,strong) {position:relative;color:transparent;user-select:none}
+    .masked :is(#summary-expense,strong)::after {content:"••••";position:absolute;left:0;color:white;letter-spacing:.09em}
     #view-list .sources {display:grid;grid-template-columns:repeat(4,1fr) 34px;align-items:center;gap:3px;margin:16px 0 10px}
     .sources button {font-size:15px;min-height:36px;border-radius:22px}
     .sources button[aria-pressed=true],#toggle-search-btn[aria-expanded=true] {background:var(--content);background:color-mix(in srgb,var(--primary) 12%,var(--background));color:var(--primary);font-weight:600}
@@ -391,7 +391,56 @@
     }
     @media(prefers-reduced-motion:reduce){* {transition:none!important;animation:none!important}}
   </style>
-</head>
+<style>:root{--background:#fcfaf9;--foreground:#211b1d;--primary:#8a1937;--border:#49243518;--pane:#fffcfadc;--rim:#fff;--mist:#fff8;--ink:#69132df2;--lift:0 5px 18px #43112618;--ribbon:.75;--accent:#8b1939}
+:root[data-theme=dark]{--background:#121113;--card:#1f1c20;--content:#32292e;--foreground:#fffafa;--primary:#ff99ac;--border:#fff2;--pane:#282127db;--mist:#ffffff12;--rim:#ffffff38;--ink:#25141db3;--lift:0 5px 20px #0004;--ribbon:.64;--accent:#d72b52}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--background:#121113;--card:#1f1c20;--content:#32292e;--foreground:#fffafa;--primary:#ff99ac;--border:#fff2;--pane:#282127db;--mist:#ffffff12;--rim:#ffffff38;--ink:#25141db3;--lift:0 5px 20px #0004;--ribbon:.64;--accent:#d72b52}}
+#app{isolation:isolate;border:0;background:var(--background)}
+#app:has(#view-list:not(.hidden)) {background:radial-gradient(ellipse 90% 300px at 85% 0%,color-mix(in srgb,var(--accent) 14%,transparent),transparent),var(--background)}
+#app header{background:none;padding: max(16px,env(safe-area-inset-top)) 18px 14px;grid-template-columns:auto 1fr auto;gap:12px}
+#app .brand{font-size:23px;letter-spacing:-.03em}
+#app header>div:nth-child(2){justify-self:start;gap:0}
+#app #current-month-label{font-size:14px}
+.tools{display:flex;gap:8px}
+#app .tools button,#app .sources button,#app nav:before,#app nav #open-add-btn{
+background:var(--mist);border:1px solid var(--rim);box-shadow:var(--lift),inset 0 1px 2px #fff4,inset 0 -1px 3px #5111270b;
+-webkit-backdrop-filter:blur(20px) saturate(145%);backdrop-filter:blur(20px) saturate(145%);border-radius:99px}
+#app .tools button{width:39px;height:39px;justify-content:center;color:var(--foreground)}
+#open-import-from-list-btn span,.contours{display:none}
+#app:has(#view-list.hidden) #toggle-search-btn{display:none}
+#app main{padding:9px 17px calc(112px + env(safe-area-inset-bottom));scroll-padding-bottom:110px}
+#list-summary{position:relative;isolation:isolate}
+.silk{position:absolute;pointer-events:none;top:-30px;left:-22px;width:calc(100% + 44px);height:229px;opacity:var(--ribbon);z-index:-1}
+#app .wine-card{border-radius:26px;padding:17px 21px 23px;border:1px solid #ffffff8c;
+background:linear-gradient(122deg,#ffffff22,transparent 35%,#ffcecc14 70%,#fff3),var(--ink);
+box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0a251e;
+-webkit-backdrop-filter:blur(12px) saturate(145%);backdrop-filter:blur(12px) saturate(145%)}
+#summary-expense{font-weight:650;letter-spacing:-.036em;line-height:1.25;margin:4px 0 20px}
+#app .totals strong{font-weight:500;font-size:17px}
+#app #view-list .sources{grid-template-columns:repeat(4,1fr);gap:8px;margin:22px 0 13px}
+#app .sources button{box-shadow:inset 0 0 0 1px var(--border);background:color-mix(in srgb,var(--content) 52%,transparent);font-size:14px}
+#app .sources button[aria-pressed=true],#app #toggle-search-btn[aria-expanded=true]{color:var(--primary);background:color-mix(in srgb,var(--accent) 15%,var(--card));box-shadow:var(--lift),inset 0 1px 2px #ffffff35}
+#app .tx-row>div>div:first-child{background:none;width:29px;height:32px;color:var(--foreground)}
+#app .tx-row>div{gap:11px}
+#app .line-item+.line-item:before{left:40px}
+#app #transaction-groups .tx-row{padding-block:12px}
+#app #transaction-groups .tx-row>span{font-size:18px;font-weight:500}
+#app nav{position:absolute;inset:auto 0 max(15px,env(safe-area-inset-bottom));margin:auto;width:min(92%,490px);height:65px;padding:0 0 0 9px;grid-template-columns:repeat(4,1fr) 84px;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;isolation:isolate}
+#app nav:before{content:"";position:absolute;inset:0 75px 0 0;background:var(--pane);z-index:-1}
+#app nav .nav-tab{position:relative;gap:3px;font-size:11px}
+#app nav #open-add-btn{order:5;justify-self:end;width:63px;height:63px;background:linear-gradient(150deg,#ffffff45,transparent 48%,#fe78934a),#84102def;box-shadow:inset 0 1px 4px #fffe,0 5px 14px #6e0c3438}
+#app nav #open-add-btn svg{width:30px;height:30px}
+#app nav button:active,.tools button:active{transform:scale(.95)}
+#app main :is(#view-settings,#view-book,#view-stats)>div,#app .v-card{border-radius:21px}
+@media(min-width:680px){#app main{padding-inline:24px}#app header{padding-inline:25px}#app .wine-card{padding:22px 24px 26px}.silk{left:-25px;width:calc(100% + 34px);height:240px}#transaction-groups{background:var(--background);border-radius:18px;border:none;padding:0 15px}}
+@media(max-width:390px){#app header{padding-inline:10px;gap:3px}#app .brand{font-size:19px}.tools{gap:4px}#app .tools button{width:34px;min-height:34px;height:34px}#app main{padding-inline:12px}#app #current-month-label{font-size:13px}#app .wine-card{padding-inline:16px}}
+@media(max-width:350px){#app header .brand{font-size:16px}#app header #header-lock-btn{width:24px}#app #current-month-label{font-size:12px}}
+@media(prefers-reduced-transparency:reduce){#app nav:before,#app .tools button{background:var(--card)}#app .wine-card{background:#602238}}
+#app main{overflow-x:hidden;padding-top:25px}
+#app header{padding-bottom:1px}
+#app .silk{top:-24px;left:-17px;width:calc(100% + 34px);height:224px}
+#app .wine-card{background:linear-gradient(130deg,#ffffff17,transparent 32%,#ffccd617 75%,#ffffff31),color-mix(in srgb,var(--ink) 78%,transparent)}
+@media(max-width:390px){#app .silk{left:-12px;width:calc(100% + 24px)}}
+@media(min-width:680px){#app .silk{left:-24px;width:calc(100% + 30px);mask-image:linear-gradient(90deg,black 90%,transparent);-webkit-mask-image:linear-gradient(90deg,black 90%,transparent)}}
+</style></head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
   <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col bg-[var(--background)] relative border-x border-[var(--border)]">
     <!-- Top Header -->
@@ -409,16 +458,24 @@
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </button>
           </div>
-      <button id="open-import-from-list-btn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">
+      <div class="tools"><button id="toggle-search-btn" type="button" aria-label="搜索和筛选" aria-expanded="false" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              
+            </button><button aria-label="导入" id="open-import-from-list-btn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
               <span>导入</span>
             </button>
-    </header>
+    </div></header>
     <!-- Main Content -->
     <main class="flex-1 px-4 pt-3 pb-24 space-y-4 overflow-y-auto">
       <!-- TAB 1: 明细 -->
       <section id="view-list" class="space-y-3">
         <div id="list-summary">
+<svg aria-hidden="true" class="silk" viewBox="0 0 420 240" preserveAspectRatio="none">
+<defs><linearGradient id="satin" x1=".32" y1="0" x2=".66" y2="1">
+<stop stop-color="#ffdcd9"/><stop offset=".28" stop-color="#b84c60"/><stop offset=".4" stop-color="#6f0020"/><stop offset=".5" stop-color="#cf4761"/><stop offset=".54" stop-color="#ffb7b6"/><stop offset=".64" stop-color="#90102f"/><stop offset=".86" stop-color="#41091b"/><stop offset="1" stop-color="#f7b5b8"/></linearGradient></defs>
+<path fill="url(#satin)" d="M-40 162C225 152 266 4 383 6Q437 12 480 30L460 132C258 56 213 285 -40 226Z"/>
+</svg>
         <div class="wine-card tabular-nums">
           <svg class="contours" viewBox="0 0 185 166" fill="none" stroke="white" stroke-width=".65" aria-hidden="true">
             <path transform="translate(0 0)" d="M-4 -6 C32 74 101 16 138 96 S211 158 235 151"/>
@@ -429,21 +486,18 @@
             <path transform="translate(80 -60)" d="M-4 -6 C32 74 101 16 138 96 S211 158 235 151"/>
             <path transform="translate(96 -72)" d="M-4 -6 C32 74 101 16 138 96 S211 158 235 151"/>
           </svg>
-          <button id="balance-eye" aria-label="隐藏本月金额" aria-pressed="false"><span id="balance-title">本月结余</span>
+          <button id="balance-eye" aria-label="隐藏本月金额" aria-pressed="false"><span id="balance-title">本月支出</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg>
           </button>
-          <div id="summary-balance"></div>
-          <div class="totals"><div>收入<strong id="summary-income"></strong></div><div>支出<strong id="summary-expense"></strong></div></div>
+          <div id="summary-expense"></div>
+          <div class="totals"><div>收入<strong id="summary-income"></strong></div><div>结余<strong id="summary-balance"></strong></div></div>
         </div>
         <div class="sources">
           <button class="acc-filter-pill" data-acc-filter="all" aria-pressed="true">全部</button>
           <button class="acc-filter-pill" data-acc-filter="微信" aria-pressed="false">微信</button>
           <button class="acc-filter-pill" data-acc-filter="支付宝" aria-pressed="false">支付宝</button>
           <button class="acc-filter-pill" data-acc-filter="其他" aria-pressed="false">其他</button>
-<button id="toggle-search-btn" type="button" aria-label="搜索和筛选" aria-expanded="false" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              
-            </button>
+
         </div>
         <div id="search-bar-wrap" class="hidden space-y-3">
 
@@ -1151,7 +1205,7 @@
         });
 
         const narrowed=state.filterAccount!=='all'||q||payFilter||state.filterType!=='all';
-        el('balance-title').textContent=narrowed?'筛选结余'+(state.filterAccount==='all'?'':' · '+state.filterAccount):'本月结余';
+        el('balance-title').textContent=narrowed?'筛选支出'+(state.filterAccount==='all'?'':' · '+state.filterAccount):'本月支出';
         const fullExpense=monthTxs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
         const totalExpense = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
         const totalIncome = filtered.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
@@ -1159,13 +1213,13 @@
         const budgetLeft = state.budget - fullExpense;
         const pct = state.budget > 0 ? Math.min(100, Math.round((fullExpense / state.budget) * 100)) : 0;
 
-        el('summary-expense').textContent = formatMoney(totalExpense).slice(1);
+        el('summary-expense').textContent = formatMoney(totalExpense);
         el('summary-income').textContent = formatMoney(totalIncome).slice(1);
-        el('summary-balance').textContent = (balance >= 0 ? '' : '-') + formatMoney(Math.abs(balance));
+        el('summary-balance').textContent = (balance >= 0 ? '' : '-') + formatMoney(Math.abs(balance)).slice(1);
         for (const id of ['summary-balance','summary-income','summary-expense']) {
           const value = el(id);
-          const size = id === 'summary-balance' ? 44 : 22;
-          value.style.fontSize = 'min(' + size + 'px,' + ((id === 'summary-balance' ? 152 : 68) / Math.max(9, value.textContent.length)) + 'cqw)';
+          const size = id === 'summary-expense' ? 44 : 18;
+          value.style.fontSize = 'min(' + size + 'px,' + ((id === 'summary-expense' ? 152 : 68) / Math.max(9, value.textContent.length)) + 'cqw)';
         }
         el('summary-budget-left').textContent = (budgetLeft >= 0 ? '' : '超支 ') + formatMoney(Math.abs(budgetLeft));
         el('summary-budget-left').className = `font-medium tabular-nums ${budgetLeft < 0 ? 'text-[var(--error)]' : 'text-[var(--foreground)]'}`;
