@@ -511,6 +511,74 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
 #app .hide-values #detail-pane strong:after{content:'••••';font-size:24px}
 .hide-values #detail-pane .refund21{visibility:hidden}
 }
+</style><style>#app nav{position:relative;inset:auto;margin:8px auto max(10px,env(safe-area-inset-bottom));flex:none}
+#app main{padding-bottom:14px;scroll-padding-bottom:12px}
+#app main:not(:has(#view-list:not(.hidden))){padding-top:15px}
+#app #plans h2{font-size:16px;font-weight:650}
+#plans #plan-add{border-radius:20px;min-height:38px;padding:8px 16px}
+#plan-rows:empty,#suggestions:empty{display:none}
+#app #view-book #plans{border-color:color-mix(in srgb,var(--primary) 16%,var(--border))}
+#view-book :is(.plan-head,.flex.justify-between),#categories213>div:first-child,#annual-report-cards .justify-between{flex-wrap:wrap;gap:6px}
+#view-book #account-breakdown>*{min-width:0;overflow-wrap:anywhere}
+#view-book #budget-input{min-width:0}
+#app #view-stats #annual-report-cards{border:none;box-shadow:none;background:none}
+#month-col{min-width:0}
+#month-col>*+*{margin-top:14px}
+#app #view-stats #monthly-trend-card{border-radius:21px}
+#trend-chart-container svg,#annual-months-chart svg{width:100%;min-width:280px;height:auto}
+#view-stats #drill19{margin-top:12px}
+#app #view-settings #pref-back{height:36px}
+@media(min-width:680px){
+#app #view-book,#app #view-stats{gap:14px}
+#app #view-book #plans{grid-column:1;grid-row:3}
+#app #view-book>div:nth-child(4){grid-column:2;grid-row:3}
+#app #view-book>div:nth-child(-n+3){align-self:stretch;display:flex;flex-direction:column;justify-content:space-between}
+#app #view-book>div:nth-child(3){justify-content:flex-start}
+#app #view-book #account-breakdown{flex:1}
+#app #view-book #account-breakdown>*{display:flex;flex-direction:column;justify-content:center}
+#app #view-stats #month-col,#app #view-stats #annual-report-cards{grid-column:1}
+#app #view-stats #categories213{grid-column:2}
+#app #view-settings:has(#pref-home:not([hidden])){max-width:900px}
+#pref-home{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;align-items:start}
+#pref-home h1,#pref-home .profile{grid-column:1/-1}
+#pref-home h1{margin:0;font-size:23px}
+#pref-home h3{grid-row:3;margin:6px 0 0 12px}
+#pref-home .pref-group{grid-row:4}
+#pref-home .profile{padding:15px 22px}
+#app #view-list{gap:14px}
+#app #detail-pane{top:6px;max-height:calc(100dvh - 185px)}
+}
+@media(min-width:680px) and (max-height:620px){
+#app header{padding-top:max(8px,env(safe-area-inset-top))}
+#app main:not(:has(#view-list:not(.hidden))){padding-top:10px}
+#app #view-book{gap:10px 14px}
+#app #view-book>div,#app #view-book #plans{padding:12px 14px}
+#app #view-book #account-breakdown>*{padding:9px 12px}
+#app #view-book #plans>*+*{margin-top:7px}
+#app nav{height:56px}
+#app nav #open-add-btn{height:55px;width:55px}
+}
+@media(max-width:679px){
+#app #view-book{display:flex;flex-direction:column;gap:14px}
+#app #view-book>*{margin:0;min-width:0}
+#app #view-book>div:nth-child(n+3){order:1}
+#app #view-book #plans{margin:0}
+}
+@media(max-width:360px){
+#app #view-book #open-import-wechat-btn,#app #view-book #open-import-alipay-btn{font-size:12px;padding-inline:3px}
+#app #annual-highlights{grid-template-columns:1fr}
+#app #view-stats #year-label{font-size:12px}
+}
+@media(min-width:680px) and (max-height:620px){
+#app #view-list .wine-card{padding:12px 20px;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+#app #view-list .totals{grid-row:1/3;grid-column:2}
+#app #view-list #summary-expense{margin:0;font-size:min(34px,5cqw)!important;overflow-wrap:anywhere}
+#app #view-list .silk{height:128px}
+#app #view-list .sources{margin:14px 0 6px}
+#app #pref-home .pref-group button{min-height:47px}
+#app #pref-home .profile{padding:10px 18px}
+#app #pref-home .profile strong{font-size:24px}
+}
 </style></head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
   <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col bg-[var(--background)] relative border-x border-[var(--border)]">
@@ -611,7 +679,15 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         </div>
 
         <div id="month-switch" class="sources" aria-label="月度账单来源"><button data-month-source="全部">全部</button><button data-month-source="微信">微信</button><button data-month-source="支付宝">支付宝</button><button data-month-source="其他">其他</button></div>
-        <div id="drill19" class="v-card" hidden></div><section id="insights" class="v-card"></section>
+        <div id="drill19" class="v-card" hidden></div><section id="month-col"><section id="insights" class="v-card"></section>        <!-- Daily Trend Card (Month mode) -->
+        <div id="monthly-trend-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">每日趋势</h2>
+            <span id="stats-avg-label" class="text-xs text-[var(--muted-foreground)] tabular-nums">日均 ¥0.00</span>
+          </div>
+          <div id="trend-chart-container" class="w-full overflow-x-auto no-scrollbar"></div>
+        </div>
+</section>
         <!-- Annual Overview & 12-Month Trend (only in Year mode) -->
         <div id="annual-report-cards" class="hidden space-y-4">
           <div role="group" aria-label="年度报告平台" class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[var(--content)] text-sm font-medium">
@@ -671,8 +747,8 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           </div>
         </div>
 
-        <!-- Donut Chart Card (Shared for Month & Year) -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+        <!-- Category breakdown -->
+        <div id="categories213" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
               <h2 id="stats-donut-title" class="text-sm font-semibold">分类占比</h2>
@@ -685,14 +761,6 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
           <div id="category-ranking" class="space-y-2 pt-2 border-t border-[var(--border)]"></div>
         </div>
 
-        <!-- Daily Trend Card (Month mode) -->
-        <div id="monthly-trend-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold">每日趋势</h2>
-            <span id="stats-avg-label" class="text-xs text-[var(--muted-foreground)] tabular-nums">日均 ¥0.00</span>
-          </div>
-          <div id="trend-chart-container" class="w-full overflow-x-auto no-scrollbar"></div>
-        </div>
       </section>
 
       <!-- TAB 3: 我的 / 预算与数据 -->
@@ -705,7 +773,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
 <div class="pref-group">
 <button data-pref="audit"><i>✓</i>账单核对与历史<small id="status-audit"></small></button>
 <button data-pref="bin"><i>↶</i>最近删除<small id="status-trash"></small></button>
-<button data-pref="plans"><i>↻</i>固定支出与订阅<small>去账本</small></button><button data-pref="budget"><i>¥</i>月度预算<small>去账本</small></button>
+<button data-pref="budget"><i>¥</i>月度预算<small>去账本</small></button>
 <button data-pref="export"><i>⇩</i>导出与重置<small></small></button>
 </div>
 <h3>偏好与安全</h3>
@@ -1561,7 +1629,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
         el('status-trash').textContent=recent(state.trash).reduce((n,t)=>n+t.rows.length,0)+' 笔';
       }
       function openPref(k){
-        if(k==='plans'){goPlans();return}
+        
         if(k==='budget'){switchTab('book');el('budget-input').focus();return}
         if(k!=='vault')clearTransfer();
         if(k!=='lock'){if(typeof cancelBinding==='function')cancelBinding();el('new-lock-pwd').value=el('verify-password').value='';}
@@ -1635,7 +1703,7 @@ box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 5px #ffffff25,0 10px 27px #4d0
       function renderStatsTab() {
         el('drill19').hidden=true;el('drill19').replaceChildren();el('drill19').onclick=null;
         const isYear = state.statPeriod === 'year';
-        el('month-switch').hidden=el('insights').hidden=isYear;
+        el('month-col').hidden=el('month-switch').hidden=el('insights').hidden=isYear;
         el('annual-report-cards').classList.toggle('hidden', !isYear);
         el('monthly-trend-card').classList.toggle('hidden', isYear);
         el('stats-donut-title').textContent = isYear ? `${state.year}年分类占比` : '分类占比';
