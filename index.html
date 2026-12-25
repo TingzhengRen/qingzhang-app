@@ -2,10 +2,162 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>轻账 · 移动端记账</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <meta name="theme-color" content="#662d3b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="轻账">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="icon" href="./icon.png">
   <style>
+    /* Local layout primitives, including the classes applied during rendering. */
+    *,::before,::after {border:0 solid var(--border);box-sizing:border-box}
+    html {line-height:1.5;-webkit-text-size-adjust:100%;color-scheme:light}
+    body,h1,h2,h3,p,button,input,select,textarea {margin:0;padding:0}
+    button,input,select,textarea {font:inherit;color:inherit;background:transparent;min-width:0}
+    button,summary,.cursor-pointer {cursor:pointer}
+    svg,img {display:block;vertical-align:middle}
+    h1,h2,h3 {font-size:inherit;font-weight:inherit}
+    input::placeholder,textarea::placeholder {color:var(--placeholder)}
+    input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible {outline:2px solid var(--primary);outline-offset:1px}
+    .flex {display:flex}.inline-flex {display:inline-flex}.block {display:block}.grid {display:grid}
+    .flex-1 {flex:1 1 0%}.flex-col {flex-direction:column}.flex-wrap {flex-wrap:wrap}.shrink-0 {flex-shrink:0}
+    .items-center {align-items:center}.items-end {align-items:flex-end}.items-baseline {align-items:baseline}
+    .justify-center {justify-content:center}.justify-between {justify-content:space-between}
+    .min-w-0 {min-width:0}.max-w-md {max-width:28rem}.max-w-xs {max-width:20rem}.max-w-full {max-width:100%}
+    .min-h-screen {min-height:100vh}[class~="max-h-[92vh]"] {max-height:92vh;max-height:92dvh}
+    .mx-auto {margin-inline:auto}.w-full {width:100%}.h-full {height:100%}
+    .overflow-hidden,.truncate {overflow:hidden}.truncate {text-overflow:ellipsis;white-space:nowrap}
+    .overflow-y-auto {overflow-y:auto}.overflow-x-auto {overflow-x:auto}
+    .break-all {word-break:break-all}.break-words {overflow-wrap:anywhere}
+    .select-none {-webkit-user-select:none;user-select:none}.pointer-events-none {pointer-events:none}
+    .sticky {position:sticky}.relative {position:relative}.absolute {position:absolute}.fixed {position:fixed}
+    .top-0 {top:0}.bottom-0 {bottom:0}.top-16 {top:4rem}.inset-0 {inset:0}.inset-8 {inset:2rem}.right-2 {right:.5rem}
+    [class~="left-1/2"]{left:50%;transform:translateX(-50%)}[class~="top-1/2"]{top:50%;transform:translateY(-50%)}
+    .z-20 {z-index:20}.z-30 {z-index:30}.z-40 {z-index:40}.z-50 {z-index:50}
+    .border {border-width:1px}.border-2 {border-width:2px}.border-b {border-bottom-width:1px}.border-t,.divide-y>*+* {border-top-width:1px}.border-x {border-inline-width:1px}.border-dashed {border-style:dashed}
+    .rounded {border-radius:4px}.rounded-lg {border-radius:8px}.rounded-xl {border-radius:12px}.rounded-2xl {border-radius:16px}.rounded-3xl {border-radius:24px}.rounded-full {border-radius:999px}.rounded-t-3xl {border-radius:24px 24px 0 0}
+    .text-xs {font-size:12px;line-height:16px}.text-sm {font-size:14px;line-height:20px}.text-base {font-size:16px;line-height:24px}.text-2xl {font-size:24px;line-height:32px}
+    .text-right {text-align:right}.text-left {text-align:left}.text-center {text-align:center}.underline {text-decoration:underline}
+    .font-medium {font-weight:500}.font-semibold {font-weight:600}.font-bold {font-weight:700}.tracking-tight {letter-spacing:-.025em}
+    .leading-5 {line-height:20px}.leading-relaxed {line-height:1.625}
+    .ring-1 {box-shadow:0 0 0 1px var(--primary)}
+    [class~="bg-black/50"] {background:rgb(22 8 13/.52);backdrop-filter:blur(2px)}
+    .shadow-xl,.shadow-lg,.shadow-md {box-shadow:0 10px 26px #27131c1a}
+    .hidden,[hidden] {display:none!important}
+    [class~="grid-cols-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+    [class~="grid-cols-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+    [class~="grid-cols-4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+    [class~="grid-cols-5"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+    [class~="gap-0.5"]{gap:2.0px}
+    [class~="gap-1"]{gap:4.0px}
+    [class~="gap-1.5"]{gap:6.0px}
+    [class~="gap-2"]{gap:8.0px}
+    [class~="gap-2.5"]{gap:10.0px}
+    [class~="gap-3"]{gap:12.0px}
+    [class~="w-12"]{width:48.0px}
+    [class~="w-2"]{width:8.0px}
+    [class~="w-2.5"]{width:10.0px}
+    [class~="w-3.5"]{width:14.0px}
+    [class~="w-4"]{width:16.0px}
+    [class~="w-44"]{width:176.0px}
+    [class~="w-5"]{width:20.0px}
+    [class~="w-6"]{width:24.0px}
+    [class~="w-7"]{width:28.0px}
+    [class~="w-8"]{width:32.0px}
+    [class~="w-9"]{width:36.0px}
+    [class~="h-1.5"]{height:6.0px}
+    [class~="h-11"]{height:44.0px}
+    [class~="h-12"]{height:48.0px}
+    [class~="h-2"]{height:8.0px}
+    [class~="h-2.5"]{height:10.0px}
+    [class~="h-3.5"]{height:14.0px}
+    [class~="h-4"]{height:16.0px}
+    [class~="h-44"]{height:176.0px}
+    [class~="h-5"]{height:20.0px}
+    [class~="h-6"]{height:24.0px}
+    [class~="h-7"]{height:28.0px}
+    [class~="h-8"]{height:32.0px}
+    [class~="h-9"]{height:36.0px}
+    [class~="p-0"]{padding:0.0px}
+    [class~="p-1"]{padding:4.0px}
+    [class~="p-2"]{padding:8.0px}
+    [class~="p-2.5"]{padding:10.0px}
+    [class~="p-3"]{padding:12.0px}
+    [class~="p-4"]{padding:16.0px}
+    [class~="p-6"]{padding:24.0px}
+    [class~="py-0.5"]{padding-block:2.0px}
+    [class~="py-1"]{padding-block:4.0px}
+    [class~="py-1.5"]{padding-block:6.0px}
+    [class~="py-10"]{padding-block:40.0px}
+    [class~="py-2"]{padding-block:8.0px}
+    [class~="py-2.5"]{padding-block:10.0px}
+    [class~="py-3"]{padding-block:12.0px}
+    [class~="py-5"]{padding-block:20.0px}
+    [class~="py-8"]{padding-block:32.0px}
+    [class~="px-1"]{padding-inline:4.0px}
+    [class~="px-1.5"]{padding-inline:6.0px}
+    [class~="px-2"]{padding-inline:8.0px}
+    [class~="px-2.5"]{padding-inline:10.0px}
+    [class~="px-3"]{padding-inline:12.0px}
+    [class~="px-3.5"]{padding-inline:14.0px}
+    [class~="px-4"]{padding-inline:16.0px}
+    [class~="px-5"]{padding-inline:20.0px}
+    [class~="pl-3"]{padding-left:12.0px}
+    [class~="pr-8"]{padding-right:32.0px}
+    [class~="pt-1"]{padding-top:4.0px}
+    [class~="pt-2"]{padding-top:8.0px}
+    [class~="pt-3"]{padding-top:12.0px}
+    [class~="pb-2"]{padding-bottom:8.0px}
+    [class~="pb-24"]{padding-bottom:96.0px}
+    [class~="pb-5"]{padding-bottom:20.0px}
+    [class~="pb-6"]{padding-bottom:24.0px}
+    [class~="ml-2"]{margin-left:8.0px}
+    [class~="mb-1.5"]{margin-bottom:6.0px}
+    [class~="mt-0.5"]{margin-top:2.0px}
+    [class~="space-y-0.5"] > :not(.hidden):not([hidden]) ~ :not(.hidden):not([hidden]){margin-top:2.0px}
+    [class~="space-y-1"] > :not(.hidden):not([hidden]) ~ :not(.hidden):not([hidden]){margin-top:4.0px}
+    [class~="space-y-1.5"] > :not(.hidden):not([hidden]) ~ :not(.hidden):not([hidden]){margin-top:6.0px}
+    [class~="space-y-2"] > :not(.hidden):not([hidden]) ~ :not(.hidden):not([hidden]){margin-top:8.0px}
+    [class~="space-y-2.5"] > :not(.hidden):not([hidden]) ~ :not(.hidden):not([hidden]){margin-top:10.0px}
+    [class~="space-y-3"] > :not(.hidden):not([hidden]) ~ :not(.hidden):not([hidden]){margin-top:12.0px}
+    [class~="space-y-3.5"] > :not(.hidden):not([hidden]) ~ :not(.hidden):not([hidden]){margin-top:14.0px}
+    [class~="space-y-4"] > :not(.hidden):not([hidden]) ~ :not(.hidden):not([hidden]){margin-top:16.0px}
+    [class~="bg-[var(--background)]"]{background-color:var(--background)}
+    [class~="bg-[var(--card)]"]{background-color:var(--card)}
+    [class~="bg-[var(--card)]/95"]{background-color:color-mix(in srgb,var(--card) 95%,transparent)}
+    [class~="bg-[var(--content)]"]{background-color:var(--content)}
+    [class~="bg-[var(--content)]/40"]{background-color:color-mix(in srgb,var(--content) 40%,transparent)}
+    [class~="bg-[var(--content)]/50"]{background-color:color-mix(in srgb,var(--content) 50%,transparent)}
+    [class~="bg-[var(--content)]/60"]{background-color:color-mix(in srgb,var(--content) 60%,transparent)}
+    [class~="bg-[var(--foreground)]"]{background-color:var(--foreground)}
+    [class~="bg-[var(--primary)]"]{background-color:var(--primary)}
+    [class~="bg-[var(--success)]"]{background-color:var(--success)}
+    [class~="bg-[var(--success)]/15"]{background-color:color-mix(in srgb,var(--success) 15%,transparent)}
+    [class~="border-[var(--border)]"]{border-color:var(--border)}
+    [class~="border-[var(--error)]/40"]{border-color:color-mix(in srgb,var(--error) 40%,transparent)}
+    [class~="border-[var(--primary)]"]{border-color:var(--primary)}
+    [class~="focus:border-[var(--primary)]"]:focus{border-color:var(--primary)}
+    [class~="hover:bg-[var(--content)]"]:hover{background-color:var(--content)}
+    [class~="hover:bg-[var(--content)]/50"]:hover{background-color:color-mix(in srgb,var(--content) 50%,transparent)}
+    [class~="hover:bg-[var(--error)]/10"]:hover{background-color:color-mix(in srgb,var(--error) 10%,transparent)}
+    [class~="hover:border-[var(--error)]"]:hover{border-color:var(--error)}
+    [class~="hover:border-[var(--primary)]"]:hover{border-color:var(--primary)}
+    [class~="hover:border-[var(--primary)]/50"]:hover{border-color:color-mix(in srgb,var(--primary) 50%,transparent)}
+    [class~="hover:border-[var(--warning)]"]:hover{border-color:var(--warning)}
+    [class~="hover:text-[var(--error)]"]:hover{color:var(--error)}
+    [class~="hover:text-[var(--foreground)]"]:hover{color:var(--foreground)}
+    [class~="placeholder-[var(--placeholder)]"]::placeholder{color:var(--placeholder)}
+    [class~="text-[var(--background)]"]{color:var(--background)}
+    [class~="text-[var(--error)]"]{color:var(--error)}
+    [class~="text-[var(--foreground)]"]{color:var(--foreground)}
+    [class~="text-[var(--link)]"]{color:var(--link)}
+    [class~="text-[var(--muted-foreground)]"]{color:var(--muted-foreground)}
+    [class~="text-[var(--primary)]"]{color:var(--primary)}
+    [class~="text-[var(--primary-foreground)]"]{color:var(--primary-foreground)}
+    [class~="text-[var(--success)]"]{color:var(--success)}
+
     :root {
       --background: #fcf9f5;
       --content: #f5edea;
@@ -28,7 +180,7 @@
       --chart-6: #af5667;
     }
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme=light]) {
         --background: #1b1518;
         --content: #38292d;
         --card: #271e21;
@@ -160,6 +312,84 @@
     #bill-net {font-size:14px;font-weight:600;line-height:1.6;overflow-wrap:anywhere;color:var(--primary)}
     .backup-field {background:var(--content);border-radius:10px;padding:10px;font-size:16px;width:100%;min-width:0}
     #toast {z-index:80;max-width:94vw;width:max-content;white-space:normal}
+      :root[data-theme=dark] {
+        --background: #1b1518;
+        --content: #38292d;
+        --card: #271e21;
+        --border: #47373c;
+        --foreground: #fbf4f0;
+        --muted-foreground: #c6b4b6;
+        --placeholder: #ab969a;
+        --primary: #e1a0ae;
+        --primary-foreground: #34151e;
+        --link: #f3b5be;
+        --success: #eac39d;
+        --warning: #f3be7c;
+        --error: #ff9097;
+        --chart-1: #e6a5b3;
+        --chart-2: #c69074;
+        --chart-3: #b997ba;
+        --chart-4: #f0d6c1;
+        --chart-5: #d39952;
+        --chart-6: #c95b79;
+      }
+    :root[data-theme=dark] {color-scheme:dark}
+    @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}
+    #app header {padding-top:max(10px,env(safe-area-inset-top))}
+    #sheet-panel,#import-sheet-backdrop>div {padding-bottom:max(20px,env(safe-area-inset-bottom))}
+    #app {padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+    #app #current-month-label {touch-action:manipulation;user-select:none;-webkit-user-select:none}
+    #view-list .wine-card,.tx-row {touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+    .line-item {overflow:hidden;position:relative;border:0}
+    .line-item+.line-item:before {content:'';position:absolute;top:0;left:54px;right:0;height:1px;background:var(--border);z-index:1}
+    #transaction-groups .tx-row {background:var(--background);transition:transform .17s ease;position:relative}
+    .revealed .tx-row {transform:translateX(-126px)}
+    .row-actions {display:flex;position:absolute;right:0;inset-block:5px;visibility:hidden}
+    .revealed .row-actions {visibility:visible}
+    .row-actions button {width:59px;background:var(--content);color:var(--primary);font-size:14px}
+    .row-actions button:first-child {border-radius:12px 0 0 12px}
+    .row-actions button:last-child {border-radius:0 12px 12px 0;background:#973b46;color:#fff}
+    .v-card {background:var(--card);padding:17px;border-radius:18px;border:1px solid var(--border);font-size:14px;min-width:0}
+    .v-card>*+*,.transfer>*+* {margin-top:12px}
+    .v-card h2,.v-card h3 {font-weight:650}.v-card p,.v-card small,#copy-hint {display:block;font-size:12px;color:var(--muted-foreground);line-height:1.65}
+    .v-card p:empty {display:none}
+    .pref,.pair,#backup-hint {display:flex;align-items:center;justify-content:space-between;gap:9px}
+    .pref select {padding:7px 10px;border-radius:10px;background:var(--content);font-size:13px}
+    .pref input {accent-color:var(--primary);width:20px;height:20px}
+    .pair>* {flex:1}
+    .v-card button,.v-card .action,#copy-entry {display:block;background:var(--content);color:var(--primary);padding:12px 8px;border-radius:12px;cursor:pointer;text-align:center;font-weight:550;font-size:13px}
+    .v-card .solid {background:var(--primary);color:var(--primary-foreground)}.v-card .danger {color:var(--error)}
+    .v-card button:disabled {opacity:.5}
+    .transfer {border-top:1px solid var(--border);padding-top:12px}
+    .transfer>button {width:100%}
+    #restore-text,#restore-detail details>div {white-space:pre-line;font-size:13px;line-height:1.85;overflow-wrap:anywhere}
+    #restore-detail details>div {max-height:160px;overflow:auto;color:var(--muted-foreground)}
+    #backup-hint {margin:12px 0 4px;padding:9px 12px;background:var(--content);color:var(--primary);border-radius:13px;font-size:12px;flex-wrap:wrap}
+    #backup-go {font-weight:600;margin-left:auto}#backup-later {color:var(--muted-foreground)}
+    #backup-hint button {min-height:28px}
+    #copy-entry {padding:6px 10px}
+    #copy-hint {text-align:center}
+    #view-settings,#view-book,#view-stats,#view-list {min-width:0}
+    @media(min-width:680px){
+      #app {max-width:1020px}
+      #app header {padding-inline:24px}
+      #app main {padding:12px 22px 32px}
+      #app nav {padding-inline:12%}
+      #app #view-list,#app #view-stats,#app #view-book,#app #view-settings {display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+      #app #view-list {grid-template-columns:minmax(288px,.93fr) minmax(0,1.07fr)}
+      #app #view-list>*,#app #view-settings>*,#app #view-book>*,#app #view-stats>* {margin:0;min-width:0}
+      #list-summary {position:sticky;top:0}
+      #transaction-groups {border-left:1px solid var(--border);padding-left:12px}
+      #app #view-stats>div:first-child {grid-column:1/-1}
+      #app #view-stats #monthly-trend-card {grid-column:2;grid-row:2}
+      #app #view-settings {grid-template-rows:auto auto 1fr}
+      #app #view-settings #vault {grid-column:2;grid-row:1/4}
+      #app #view-settings>*:not(#vault) {grid-column:1}
+      #app #view-book>div:nth-child(3) {grid-column:2;grid-row:1/3}
+      #app #view-book>div:nth-child(4) {grid-column:2;grid-row:3}
+      #app #view-settings .v-card .pair {flex-wrap:wrap}
+    }
+    @media(prefers-reduced-motion:reduce){* {transition:none!important;animation:none!important}}
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -174,7 +404,7 @@
             <button id="prev-month-btn" type="button" aria-label="上个月" class="w-6 h-6 rounded-full flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)] transition-colors">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
             </button>
-            <span id="current-month-label" class="text-xs font-medium px-1.5 tabular-nums">2026年12月</span>
+            <button title="双击回到本月" id="current-month-label" class="text-xs font-medium px-1.5 tabular-nums">2026年12月</button>
             <button id="next-month-btn" type="button" aria-label="下个月" class="w-6 h-6 rounded-full flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)] transition-colors">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </button>
@@ -188,6 +418,7 @@
     <main class="flex-1 px-4 pt-3 pb-24 space-y-4 overflow-y-auto">
       <!-- TAB 1: 明细 -->
       <section id="view-list" class="space-y-3">
+        <div id="list-summary">
         <div class="wine-card tabular-nums">
           <svg class="contours" viewBox="0 0 185 166" fill="none" stroke="white" stroke-width=".65" aria-hidden="true">
             <path transform="translate(0 0)" d="M-4 -6 C32 74 101 16 138 96 S211 158 235 151"/>
@@ -235,6 +466,8 @@
           </div>
         </div>
 
+        <aside id="backup-hint" hidden><span>记得备份本机账单</span><button id="backup-go">去备份</button><button id="backup-later">明天提醒</button></aside>
+        </div>
         <!-- Grouped Daily Transaction List -->
         <div id="transaction-groups" class="space-y-3"></div>
       </section>
@@ -382,32 +615,48 @@
           <div class="audit-block" id="batch-log"></div>
           <details><summary class="text-sm font-semibold py-2">最近删除 · 保留 30 天</summary><div class="audit-block" id="trash-log"></div></details>
         </section>
-        <!-- Data Management -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
-          <h2 class="text-sm font-semibold">数据管理</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">账单仅存于当前浏览器。加密备份含账单、预算和导入历史，不含最近删除、密码和通行密钥。请另存备份密码，遗失无法找回。</p>
+        <section id="vault" class="v-card">
+          <h2>备份与恢复</h2>
+          <div class="pref"><label for="remind-days">应用内备份提醒</label><select id="remind-days"><option value="1">每天</option><option value="7">每 7 天</option><option value="30">每 30 天</option><option value="0">关闭</option></select></div>
+          <small id="last-backup"></small>
+          <p>备份含账单、预算和导入历史，不含回收站、访问密码和通行密钥。请妥善保管备份密码，遗失后无法找回。</p>
           <input type="password" id="backup-secret" class="backup-field" autocomplete="off" placeholder="备份密码（导出至少 8 位）" aria-label="备份密码">
           <input type="password" id="backup-repeat" class="backup-field" autocomplete="off" placeholder="再次输入密码（仅导出时）" aria-label="确认备份密码">
-          <p class="text-xs text-[var(--muted-foreground)]">恢复时先填写备份密码，再选择文件。兼容旧版明文 JSON。</p>
+          <div class="pair"><button id="export-json-btn" class="solid">生成加密备份</button><label class="action">恢复预览<input id="import-json-input" type="file" accept=".json,application/json" class="hidden"></label></div>
+          <p>恢复时只填第一栏，再选择文件。旧版明文 JSON 可直接预览。</p>
+          <p id="backup-status" role="status"></p>
+          <div id="save-box" hidden class="transfer">
+            <p>在 iPhone 上可选「分享」→「存储到文件」→「iCloud 云盘」。下载后也可以在“文件”里移动备份。</p>
+            <div class="pair"><button id="share-file" class="solid">分享 / 存到文件</button><button id="download-file">下载文件</button></div>
+            <button id="saved-ok" hidden>我已确认文件保存成功</button>
+            <button id="cancel-save" class="plain">关闭</button>
+          </div>
+          <div id="restore-box" hidden class="transfer">
+            <h3>恢复预览</h3><div id="restore-text"></div><div id="restore-detail"></div>
+            <p>合并只新增记录，保留本机预算。覆盖会替换整个账本，原账本在最近删除中保留 30 天。</p>
+            <button class="solid" id="merge-backup"></button>
+            <div class="pair"><button id="replace-backup" class="danger">覆盖恢复</button><button id="cancel-preview">取消</button></div>
+          </div>
+        </section>
+        <section class="v-card">
+          <h2>显示与操作</h2>
+          <div class="pref"><label for="appearance">外观</label><select id="appearance"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></div>
+          <div class="pref"><label for="gesture-setting">快捷手势</label><input type="checkbox" id="gesture-setting" checked></div>
+          <p>左右滑动收支卡片切月，双击顶部月份回到本月。左滑账单可编辑或删除，长按复制为今天的新账单，确认后才会保存。</p>
+          <details><summary>添加到主屏幕</summary><p>建议先备份。用 Safari 打开轻账，轻点分享，选择“添加到主屏幕”，开启“作为网页 App 打开”。如果新窗口账本为空，请在此恢复备份并重新设置安全锁。</p></details>
+          <small id="offline-state">首次使用请保持联网，图片识别需联网加载。</small>
+        </section>
+        <div class="v-card"><h2>其他数据操作</h2>
           <div class="grid grid-cols-2 gap-2.5 text-xs">
             <button id="export-csv-btn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--primary)] transition-colors">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               导出明文 CSV
             </button>
-            <button id="export-json-btn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--primary)] transition-colors">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              导出加密备份
-            </button>
-            <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--primary)] transition-colors cursor-pointer">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              恢复备份
-              <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
-            </label>
             <button id="reset-demo-btn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] font-medium hover:border-[var(--warning)] transition-colors">
               恢复示例数据
             </button>
           </div>
-          <button id="clear-all-btn" type="button" class="w-full py-2.5 rounded-xl border border-[var(--error)]/40 text-[var(--error)] text-xs font-medium hover:bg-[var(--error)]/10 transition-colors">
+          <button style="color:var(--error)" id="clear-all-btn" type="button" class="w-full py-2.5 rounded-xl border border-[var(--error)]/40 text-[var(--error)] text-xs font-medium hover:bg-[var(--error)]/10 transition-colors">
             清空全部账单
           </button>
         </div>
@@ -500,6 +749,7 @@
     <!-- Bottom Sheet: Add / Edit Transaction -->
     <div id="sheet-backdrop" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] items-end justify-center animate-fade-in">
       <div id="sheet-panel" class="w-full max-w-md bg-[var(--card)] border-t border-x border-[var(--border)] rounded-t-3xl p-4 pb-5 space-y-3 animate-sheet-up max-h-[92vh] overflow-y-auto">
+        <div id="copy-hint" hidden>已复制为今天的新账单 · 点「完成」才会保存</div>
         <!-- Sheet Header -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1 bg-[var(--content)] rounded-xl p-1 text-xs">
@@ -507,6 +757,7 @@
             <button type="button" data-entry-type="income" class="entry-type-btn px-3.5 py-1.5 rounded-lg font-semibold text-[var(--muted-foreground)]">收入</button>
           </div>
           <div class="flex items-center gap-2">
+            <button id="copy-entry" hidden type="button">复制</button>
             <button id="scan-btn" type="button" class="inline-flex items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold text-[var(--primary)] bg-[var(--content)]">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>
               <span id="scan-label">图片导入</span>
@@ -962,6 +1213,8 @@
                   const amtColor = item.type === 'income' ? 'text-[var(--success)]' : 'text-[var(--foreground)]';
                   const detail = [...new Set([billPlatform(item), item.time, item.account, item.refunded?'已退 '+formatMoney(item.refunded):'',item.note ? cat.name : ''].filter(Boolean))].join(' · ');
                   return `
+                    <div class="line-item">
+                    <div class="row-actions" aria-hidden="true"><button data-row-action="edit">编辑</button><button data-row-action="delete">删除</button></div>
                     <button type="button" data-edit-id="${escapeHtml(item.id)}" class="tx-row w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left hover:bg-[var(--content)]/50 transition-colors">
                       <div class="flex items-center gap-3 min-w-0">
                         <div class="w-9 h-9 rounded-xl bg-[var(--content)] border border-[var(--border)] flex items-center justify-center shrink-0 text-[var(--foreground)]">
@@ -973,7 +1226,7 @@
                         </div>
                       </div>
                       <span class="text-sm font-semibold tabular-nums shrink-0 ${amtColor}">${sign}${formatMoney(item.amount).slice(1)}</span>
-                    </button>
+                    </button></div>
                   `;
                 }).join('')}
               </div>
@@ -1337,6 +1590,7 @@
       }
 
       function renderAll() {
+        updateReminder();
         renderHeader();
         updateLockUI();
         if (state.activeTab === 'list') renderListTab();
@@ -1346,6 +1600,8 @@
       }
 
       function switchTab(tab) {
+        if(state.activeTab==='settings' && tab!=='settings')clearTransfer();
+        cancelGesture();closeActions();
         state.activeTab = tab;
         document.querySelector('main').scrollTop = 0;
         ['list', 'stats', 'book', 'settings'].forEach(t => {
@@ -1611,6 +1867,7 @@
       });
 
       function openAddSheet() {
+        el('copy-entry').hidden=el('copy-hint').hidden=true;
         fromImage = false;
         finishScan('可选择或粘贴一张单笔交易截图，在本机识别。');
         el('scan-btn').classList.remove('hidden');
@@ -1630,6 +1887,7 @@
       }
 
       function openEditSheet(id) {
+        el('copy-entry').hidden=false;el('copy-hint').hidden=true;
         finishScan();
         fromImage = false;
         el('scan-btn').classList.add('hidden');
@@ -1727,6 +1985,7 @@
           showToast('已更新账单');
         } else {
           state.transactions.push({
+            ...(!el('source-editor').classList.contains('hidden') && el('entry-source').value ? {source:el('entry-source').value}:{}),
             id: 't_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             type: state.entryType,
             category: state.entryCategory,
@@ -1974,7 +2233,7 @@
       async function replaceLedger(data,reason){
         if(!confirm(reason+'将用 '+data.transactions.length+' 笔替换当前 '+state.transactions.length+' 笔。当前账本移入最近删除，保留 30 天。继续？'))return;
         if(await commitLedger(recycle({transactions:data.transactions,budget:data.budget,batches:data.batches||[]},reason+'前账本',state.transactions,true))){
-          renderAll();showToast('已完成，可在最近删除中恢复');
+          renderAll();showToast('已完成，可在最近删除中恢复');return true;
         }
       }
       el('clear-all-btn').onclick=()=>replaceLedger({transactions:[],budget:state.budget},'清空账单');
@@ -2010,31 +2269,155 @@
         }
         return checkBackup(data);
       }
+      // Backup preferences are local to this browser, never part of the encrypted file.
+      const reminderKey='qingzhang_remind_days', savedKey='qingzhang_backup_confirmed', laterKey='qingzhang_snooze';
+      let preview=null, preparedFile=null, transferId=0;
+      function clearTransfer(){
+        ++transferId; preview=null; preparedFile=null;
+        for(const id of ['backup-secret','backup-repeat','import-json-input'])el(id).value='';
+        el('restore-box').hidden=el('save-box').hidden=true;
+        el('restore-detail').replaceChildren();
+        el('restore-text').textContent=el('backup-status').textContent='';
+      }
+      function updateReminder(){
+        const days=Number(localStorage.getItem(reminderKey)??7);
+        const last=Number(localStorage.getItem(savedKey));
+        el('remind-days').value=String(days);
+        el('last-backup').textContent=last?'上次确认保存 · '+new Date(last).toLocaleDateString('zh-CN'):'尚未确认保存过备份';
+        const due=days>0 && Date.now()>=last+days*86400000 && Date.now()>=Number(localStorage.getItem(laterKey));
+        el('backup-hint').hidden=!due||!state.transactions.length||state.activeTab!=='list'||(hasLockEnabled()&&!lockCryptoKey);
+      }
+      el('remind-days').onchange=e=>{
+        localStorage.setItem(reminderKey,e.target.value);
+        localStorage.removeItem(laterKey);updateReminder();
+      };
+      el('backup-later').onclick=()=>{localStorage.setItem(laterKey,String(Date.now()+86400000));updateReminder();};
+      el('backup-go').onclick=()=>{switchTab('settings');el('vault').scrollIntoView({block:'start'});};
+      el('saved-ok').onclick=()=>{
+        if(!preparedFile)return;
+        localStorage.setItem(savedKey,String(Date.now()));localStorage.removeItem(laterKey);
+        clearTransfer();updateReminder();showToast('已记录备份日期');
+      };
+      el('cancel-preview').onclick=clearTransfer;
+      el('cancel-save').onclick=clearTransfer;
+
+      function mergePlan(data){
+        const ids=new Map(), orders=new Map(), signatures=new Map();
+        const orderKey=t=>t.order?annualSource(t)+'|'+t.order:'';
+        const signature=t=>JSON.stringify([annualSource(t),t.date,t.type,t.amount,t.note||'']);
+        function register(t,local=true){
+          ids.set(t.id,t);
+          if(t.order)orders.set(orderKey(t),t);
+          if(!local)return;
+          const k=signature(t);
+          if(!signatures.has(k))signatures.set(k,{any:false,noOrder:false,times:new Set(),missingTime:false});
+          const s=signatures.get(k);s.any=true;
+          if(!t.order)s.noOrder=true;
+          if(t.time)s.times.add(t.time);else s.missingTime=true;
+        }
+        state.transactions.forEach(t=>register(t));
+        const added=[],conflicts=[],uncertain=[];
+        let duplicate=0;
+        for(const t of data.transactions){
+          const byId=ids.get(t.id), byOrder=orders.get(orderKey(t)),old=byId||byOrder;
+          if(old){
+            if((byId&&byOrder&&byId!==byOrder)||['date','type','amount','account','category','note','order','time','refunded'].some(k=>(old[k]??'')!==(t[k]??''))||annualSource(t)!==annualSource(old))conflicts.push(t);
+            else duplicate++;
+            continue;
+          }
+          const peers=signatures.get(signature(t));
+          if(peers && (!t.order||peers.noOrder) && (!t.time||peers.missingTime||peers.times.has(t.time))){
+            uncertain.push(t);continue;
+          }
+          register(t,false);added.push(t);
+        }
+        return {added,duplicate,conflicts,uncertain};
+      }
+      function displayPreview(data){
+        const plan=mergePlan(data);
+        preview={data,plan,base:state.transactions,stamp:JSON.stringify(ledger())};
+        const dates=data.transactions.map(t=>t.date).sort();
+        const total=type=>formatMoney(data.transactions.reduce((n,t)=>n+(t.type===type?Math.round(100*t.amount):0),0)/100);
+        el('restore-text').textContent=[
+          '备份 '+dates.length+' 笔 · 本机 '+state.transactions.length+' 笔',
+          dates.length?dates[0]+' 至 '+dates.at(-1):'空账本',
+          '收入 '+total('income')+'　支出 '+total('expense'),
+          '预算 '+formatMoney(data.budget)+' · 导入批次 '+(data.batches||[]).length,
+          '可新增 '+plan.added.length+' · 重复 '+plan.duplicate+' · 冲突 '+plan.conflicts.length+' · 疑似重复 '+plan.uncertain.length
+        ].join('\n');
+        const detail=el('restore-detail');detail.replaceChildren();
+        for(const [label,rows] of [['冲突',plan.conflicts],['疑似重复',plan.uncertain]]){
+          if(!rows.length)continue;
+          const box=document.createElement('details'),cap=document.createElement('summary'),body=document.createElement('div');
+          cap.textContent=label+' · '+rows.length+' 笔（合并时跳过）';
+          body.textContent=rows.map(t=>t.date+'  '+(t.note||t.account)+'  '+(t.type==='expense'?'−':'+')+formatMoney(t.amount)).join('\n');
+          box.append(cap,body);detail.append(box);
+        }
+        el('merge-backup').disabled=!plan.added.length;
+        el('merge-backup').textContent='合并新增 '+plan.added.length+' 笔';
+        el('restore-box').hidden=false;
+        el('restore-box').scrollIntoView({block:'nearest'});
+      }
+      async function applyBackup(overwrite){
+        if(!preview||writing)return;
+        const {data,plan,base,stamp}=preview;
+        if(state.transactions!==base||JSON.stringify(ledger())!==stamp){clearTransfer();showToast('账本已变化，请重新预览');return;}
+        if(overwrite){
+          if(await replaceLedger(data,'覆盖恢复'))clearTransfer();
+          return;
+        }
+        if(!plan.added.length||!confirm('新增 '+plan.added.length+' 笔，跳过重复、冲突和疑似重复记录。保留本机预算和原有账单，确认合并？'))return;
+        const used=new Set(plan.added.map(t=>t.batchId).filter(Boolean)),known=new Set(state.batches.map(b=>b.id));
+        const batches=(data.batches||[]).filter(b=>used.has(b.id)&&!known.has(b.id));
+        if(await commitLedger({...ledger(),transactions:state.transactions.concat(plan.added),batches:[...state.batches,...batches].sort((a,b)=>b.at-a.at)})){
+          clearTransfer();renderAll();showToast('已合并 '+plan.added.length+' 笔');
+        }
+      }
+      el('merge-backup').onclick=()=>applyBackup(false);
+      el('replace-backup').onclick=()=>applyBackup(true);
       el('export-json-btn').onclick=async()=>{
-        const pwd=el('backup-secret'),again=el('backup-repeat'),ticket=sessionVersion;
-        if(pwd.value.length<8||!pwd.value.trim())return showToast('请设置至少 8 位备份密码');
-        if(pwd.value!==again.value)return showToast('两次备份密码不一致');
-        try {
-          const task=secureExport(pwd.value);
-          pwd.value=again.value='';
-          const file=await task;
-          if(ticket!==sessionVersion)return;
-          downloadBlob(new Blob([JSON.stringify(file)],{type:'application/json'}),'轻账加密备份_'+todayStr()+'.json');
-          showToast('请保存备份并牢记备份密码');
-        }catch{showToast('备份未完成，请重试');}
+        const pwd=el('backup-secret').value;
+        if(pwd.length<8||!pwd.trim())return showToast('请设置至少 8 位备份密码');
+        if(pwd!==el('backup-repeat').value)return showToast('两次备份密码不一致');
+        clearTransfer();const rev=transferId;
+        el('backup-status').textContent='正在加密…';
+        try{
+          const file=await secureExport(pwd);
+          if(rev!==transferId)return;
+          preparedFile=new File([JSON.stringify(file)],'轻账备份_'+todayStr()+'_'+Date.now()+'.json',{type:'application/json'});
+          el('share-file').hidden=!(navigator.share&&navigator.canShare?.({files:[preparedFile]}));
+          el('backup-status').textContent='加密完成，请选择保存方式。';
+          el('save-box').hidden=false;el('saved-ok').hidden=true;
+          el('save-box').scrollIntoView({block:'nearest'});
+        }catch{if(rev===transferId)el('backup-status').textContent='备份生成失败，请重试。';}
+      };
+      el('download-file').onclick=()=>{
+        if(!preparedFile)return;
+        downloadBlob(preparedFile,preparedFile.name);
+        el('saved-ok').hidden=false;
+      };
+      el('share-file').onclick=async()=>{
+        if(!preparedFile)return;
+        const rev=transferId;
+        try{
+          await navigator.share({files:[preparedFile]});
+          if(rev===transferId)el('saved-ok').hidden=false;
+        }catch(err){if(rev===transferId && err.name!=='AbortError')showToast('无法共享，请改用下载文件');}
       };
       el('import-json-input').onchange=async e=>{
-        const file=e.target.files[0],ticket=sessionVersion;
-        e.target.value='';if(!file)return;
+        const file=e.target.files[0];if(!file)return;
         const pwd=el('backup-secret').value;
-        el('backup-secret').value=el('backup-repeat').value='';
+        clearTransfer();const rev=transferId;
+        el('backup-status').textContent='正在检查备份…';
         try{
           const raw=JSON.parse(await file.text());
-          if(ticket!==sessionVersion)return;
-          if(raw.format==='qingzhang-14'&&!pwd)return showToast('请先填写备份密码，再选择文件');
+          if(rev!==transferId)return;
+          if(raw?.format==='qingzhang-14'&&!pwd){el('backup-status').textContent='请先填写备份密码，再选择文件。';return;}
           const data=await readBackup(raw,pwd);
-          if(ticket===sessionVersion)await replaceLedger(data,'恢复备份');
-        }catch{showToast('备份密码错误或文件格式无效，未恢复');}
+          if(rev!==transferId)return;
+          el('backup-status').textContent='已读取文件，尚未修改账单。';
+          displayPreview(data);
+        }catch{if(rev===transferId)el('backup-status').textContent='备份密码错误或格式无效，未修改账单。';}
       };
       function downloadBlob(blob, filename) {
         const url = URL.createObjectURL(blob);
@@ -2065,10 +2448,11 @@
 
       el('save-entry-btn').addEventListener('click', saveEntry);
 
-      el('delete-entry-btn').onclick=async()=>{
-        if(!state.editingId || !confirm('将这笔账单移入最近删除？'))return;
-        const rows=state.transactions.filter(t=>t.id===state.editingId);
-        if(await commitLedger(recycle({...ledger(),transactions:state.transactions.filter(t=>t.id!==state.editingId)},'删除账单',rows))){
+      el('delete-entry-btn').onclick=()=>deleteRecord(state.editingId);
+      async function deleteRecord(id){
+        if(!id || !confirm('将这笔账单移入最近删除？'))return;
+        const rows=state.transactions.filter(t=>t.id===id);
+        if(await commitLedger(recycle({...ledger(),transactions:state.transactions.filter(t=>t.id!==id)},'删除账单',rows))){
           closeSheet();renderAll();showToast('已移入最近删除');
         }
       };
@@ -2602,6 +2986,114 @@
         renderBillPreview(parseBillCsvText(sampleCsv+extra+'\n'+sampleCsv.split('\n').at(-1)));
       });
 
+      function copyEntry(id){
+        const t=state.transactions.find(tx=>tx.id===id);
+        if(!t)return;
+        openEditSheet(id);
+        state.editingId=null;
+        el('entry-date').value=todayStr();
+        el('delete-entry-btn').classList.add('hidden');
+        el('copy-entry').hidden=true;
+        el('copy-hint').hidden=false;
+        // New items never inherit a transaction number, refund or import batch.
+      }
+      el('copy-entry').onclick=()=>copyEntry(state.editingId);
+      const gestureToggle=el('gesture-setting');
+      gestureToggle.checked=localStorage.getItem('qingzhang_gestures')!=='off';
+      function closeActions(){
+        const open=document.querySelector('.line-item.revealed');
+        if(open?.classList){open.classList.remove('revealed');open.querySelector('.row-actions')?.setAttribute('aria-hidden','true');}
+      }
+      gestureToggle.onchange=()=>{
+        localStorage.setItem('qingzhang_gestures',gestureToggle.checked?'on':'off');
+        closeActions();
+      };
+      el('transaction-groups').addEventListener('click',e=>{
+        const action=e.target.closest('[data-row-action]');
+        if(!action)return;
+        const id=action.closest('.line-item').querySelector('.tx-row').dataset.editId;
+        closeActions();
+        if(action.dataset.rowAction==='delete')deleteRecord(id);
+        else openEditSheet(id);
+      });
+      function swipeKind(row,dx,dy){
+        if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.6)return '';
+        return row?(dx<0?'open':'close'):(dx<0?'next':'prev');
+      }
+      let touch=null,ignoreTapUntil=0,lastTitleTap=0;
+      function cancelGesture(){
+        if(touch)clearTimeout(touch.timer);
+        touch=null;
+      }
+      const home=el('view-list');
+      home.addEventListener('pointerdown',e=>{
+        cancelGesture();
+        if(!gestureToggle.checked||!e.isPrimary||e.button!==0)return;
+        const row=e.target.closest('.tx-row'),card=e.target.closest('.wine-card');
+        if(!row&&!card)return;
+        const t=touch={x:e.clientX,y:e.clientY,id:e.pointerId,row};
+        if(row)t.timer=setTimeout(()=>{
+          if(touch!==t||!row.isConnected||state.activeTab!=='list')return;
+          cancelGesture();ignoreTapUntil=Date.now()+650;
+          closeActions();copyEntry(row.dataset.editId);
+        },520);
+      });
+      home.addEventListener('pointermove',e=>{
+        if(!touch||touch.id!==e.pointerId)return;
+        if(Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>9)clearTimeout(touch.timer);
+      });
+      home.addEventListener('pointercancel',cancelGesture);
+      home.addEventListener('pointerup',e=>{
+        const t=touch;cancelGesture();
+        if(!t||t.id!==e.pointerId)return;
+        const dir=swipeKind(t.row,e.clientX-t.x,e.clientY-t.y);
+        if(!dir)return;
+        ignoreTapUntil=Date.now()+420;closeActions();
+        if(t.row){
+          const line=t.row.closest('.line-item');
+          if(dir==='open'){
+            line.classList.add('revealed');
+            line.querySelector('.row-actions').setAttribute('aria-hidden','false');
+          }
+        }else el(dir+'-month-btn').click();
+      });
+      home.addEventListener('contextmenu',e=>{if(gestureToggle.checked&&e.target.closest('.tx-row'))e.preventDefault();});
+      home.addEventListener('click',e=>{
+        if(e.detail&&Date.now()<ignoreTapUntil&&e.target.closest('.tx-row,.wine-card')){
+          e.preventDefault();e.stopImmediatePropagation();return;
+        }
+        const shown=e.target.closest('.revealed');
+        if(!e.target.closest('.row-actions'))closeActions();
+        if(shown&&e.target.closest('.tx-row'))e.stopImmediatePropagation();
+      },true);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelGesture();});
+      function thisMonth(){
+        const now=new Date();state.month=now.getMonth()+1;state.year=now.getFullYear();
+        state.selectedStatCategory=null;document.querySelector('main').scrollTop=0;renderAll();
+      }
+      el('current-month-label').onclick=e=>{
+        if(!gestureToggle.checked)return;
+        if(!e.detail||Date.now()-lastTitleTap<400){lastTitleTap=0;thisMonth();}
+        else lastTitleTap=Date.now();
+      };
+      function setAppearance(mode){
+        const root=document.documentElement;
+        if(root)root.dataset.theme=mode;
+        el('appearance').value=mode;
+      }
+      setAppearance(localStorage.getItem('qingzhang_theme')||'auto');
+      el('appearance').onchange=e=>{
+        localStorage.setItem('qingzhang_theme',e.target.value);setAppearance(e.target.value);
+      };
+      if(navigator.serviceWorker && window.isSecureContext && window.location.protocol==='https:'){
+        const offlineStatus=el('offline-state');
+        const updateNetwork=()=>{offlineStatus.textContent=navigator.onLine?'离线记账已就绪 · 图片识别需联网加载':'当前离线 · 可记账、查看统计和导出备份';};
+        navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+          .then(()=>navigator.serviceWorker.ready).then(()=>{
+            updateNetwork();window.addEventListener('online',updateNetwork);window.addEventListener('offline',updateNetwork);
+          }).catch(()=>{offlineStatus.textContent='离线准备未完成，请联网后重新打开。';});
+      }
+
       // ---- Privacy & Security Lock Handlers ----
       // A passkey protects a copy of the AES key. The password-based ledger stays unchanged.
       const PASS_KEY = LOCK_KEY + '_prf_v1';
@@ -2786,7 +3278,7 @@
         lockCryptoKey = lockSaltB64 = null;
         state.transactions = [];
         state.budget = 0;
-        state.batches=[];state.trash=[];
+        state.batches=[];state.trash=[];clearTransfer();cancelGesture();
         el('batch-log').replaceChildren();el('trash-log').replaceChildren();
         el('backup-secret').value=el('backup-repeat').value='';
         state.searchQuery = '';
@@ -2814,6 +3306,7 @@
         else lockTimer = setTimeout(() => { if (awayAt !== null) lockAppNow(); },delay);
       }
       function back() {
+        updateReminder();
         if (document.hidden) return;
         clearTimeout(lockTimer);
         if (awayAt !== null && (Date.now() < awayAt || Date.now()-awayAt >= delayMinutes()*60000)) lockAppNow();
